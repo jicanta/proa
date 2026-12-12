@@ -14,6 +14,7 @@ import json
 import logging
 import os
 import threading
+import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -57,6 +58,8 @@ class FileStorage(TokenStorage):
     def _write(self, key: str, value: dict[str, Any]) -> None:
         data = self._read()
         data[key] = value
+        if key == "tokens":
+            data["saved_at"] = time.time()  # el token trae una duración relativa: guardamos desde cuándo
         AUTH_PATH.parent.mkdir(parents=True, exist_ok=True)
         AUTH_PATH.write_text(json.dumps(data))
         AUTH_PATH.chmod(0o600)
@@ -126,7 +129,15 @@ def _provider(interactive: bool) -> OAuthClientProvider:
 
 
 async def _with_session(fn: Any, interactive: bool = False) -> Any:
-    async with create_mcp_http_client(auth=_provider(interactive)) as http:
+    provider = _provider(interactive)
+    # El SDK carga el token guardado sin saber cuándo vence, y con un token vencido intenta un
+    # login nuevo por navegador. Le decimos el vencimiento real para que use el refresh token.
+    await provider._initialize()
+    tokens = provider.context.current_tokens
+    if tokens:
+        saved_at = FileStorage()._read().get("saved_at", 0)
+        provider.context.token_expiry_time = saved_at + (tokens.expires_in or 900) - 60
+    async with create_mcp_http_client(auth=provider) as http:
         async with streamable_http_client(URL, http_client=http) as (read, write):
             async with ClientSession(read, write) as session:
                 await session.initialize()
