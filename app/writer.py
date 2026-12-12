@@ -97,31 +97,48 @@ def _plata_parada(f: dict) -> str:
 
 
 def _antipanico(f: dict, profile: Profile) -> str:
-    s = f["symbol"]
+    """Dos mensajes distintos para la misma caída. Las opciones (los botones) son las mismas.
+
+    - "precio": para quien suele aguantar. Una ficha corta de datos, sin contención ni explicaciones.
+    - "calma": para el resto. Acompaña: contexto del activo y la propia historia del usuario.
+    """
+    s, propias = f["symbol"], f.get("historia_propia") or []
+    if f.get("enfoque") == "precio":
+        g = f["ganancia_desde_compra"]
+        ficha = [f"• Hoy cotiza a {fmt.money(f['precio_hoy'])}. El {fmt.day(f['desde'])} cotizaba a "
+                 f"{fmt.money(f['precio_antes'])}: bajó {fmt.pct(abs(f['caida']))}.",
+                 f"• Tu precio promedio de compra es {fmt.money(f['precio_compra'])}: desde que compraste vas "
+                 f"{'+' if g >= 0 else '−'}{fmt.pct(abs(g))}."]
+        if f.get("peso"):
+            ficha.append(f"• Es el {fmt.pct(f['peso'], 0)} de lo que tenés invertido.")
+        aguanto = sum(1 for h in propias if not h["vendio"])
+        if aguanto:
+            ficha.append(f"• En {aguanto} caída{'s' if aguanto != 1 else ''} fuerte{'s' if aguanto != 1 else ''} anterior"
+                         f"{'es' if aguanto != 1 else ''} de {s} no vendiste.")
+        return "\n\n".join([f"📊 {s}: dato de precio", "\n".join(ficha),
+                              "Que cotice más abajo no dice si va a subir o a seguir bajando."])
+
     lines = [f"📉 {s} cayó {fmt.pct(abs(f['caida']))} desde el {fmt.day(f['desde'])}. En tu cartera son "
              f"unos {fmt.money(f['perdida_ars'])} menos"
              + (f" ({fmt.pct(f['impacto_cartera'])} del total)." if f.get("impacto_cartera") else ".")]
+    if profile.temperamento < 40:
+        lines.append("Sé que estas caídas ponen nervioso. No hay apuro: tomate un momento para mirar las opciones antes de decidir.")
     n, r = f["caidas_parecidas_3a"], f["recuperadas"]
     umbral = fmt.pct(abs(f["umbral_parecidas"]), 0)
     if n:
         rec = f", en unos {f['dias_promedio_recuperacion']} días en promedio" if f.get("dias_promedio_recuperacion") else ""
-        lines.append(f"En los últimos 3 años {s} tuvo {n} caídas de más de {umbral}. Recuperó el precio previo en {r} de ellas{rec}.")
+        lines.append(f"Para ponerlo en contexto: en los últimos 3 años {s} tuvo {n} caídas de más de {umbral} y recuperó "
+                     f"el precio previo en {r} de ellas{rec}. Lo que pasó antes no anticipa lo que va a pasar.")
     else:
         lines.append(f"En los últimos 3 años {s} no tuvo otra caída de más de {umbral}: es un movimiento fuera de lo común.")
-    if f.get("historia_propia"):
-        h = f["historia_propia"][-1]
-        hizo = "vendiste" if h["vendio"] else "no vendiste"
-        lines.append(f"Ya te pasó algo así: en la caída del {fmt.day(h['fecha'])} {hizo}.")
-    if n or f.get("historia_propia"):
-        lines.append("Lo que pasó antes no anticipa lo que va a pasar.")
-    if f.get("enfoque") == "precio":
-        lines[0] = (f"📉 {s} bajó {fmt.pct(abs(f['caida']))} desde el {fmt.day(f['desde'])}: hoy cotiza a "
-                    f"{fmt.money(f['precio_hoy'])}, contra {fmt.money(f['precio_antes'])} ese día. En tu cartera son unos "
-                    f"{fmt.money(f['perdida_ars'])} menos.")
-        lines.append("Te lo cuento como dato de precio, porque en caídas anteriores no vendiste. Que cotice más abajo "
-                     "no dice si va a subir o a seguir bajando.")
-    elif profile.temperamento < 40:
-        lines.append("Sé que estas caídas ponen nervioso. Tomate un momento para mirar las opciones antes de decidir.")
+    if propias:
+        h = propias[-1]
+        if h["vendio"]:
+            despues = h.get("variacion_desde_entonces")
+            lines.append(f"Ya te pasó algo así: en la caída del {fmt.day(h['fecha'])} vendiste."
+                         + (f" Desde ese día, el precio subió {fmt.pct(despues)}." if despues and despues > 0 else ""))
+        else:
+            lines.append(f"Ya te pasó algo así: en la caída del {fmt.day(h['fecha'])} no vendiste.")
     return "\n\n".join(lines)
 
 
@@ -305,6 +322,7 @@ Reglas, sin excepción:
 - Máximo 12 líneas. Texto plano, sin markdown.
 - Si el mensaje compara con otras cuentas (Mercado Pago, Ualá, Balanz, Cocos), conservá los nombres, las tasas, la fuente y la aclaración de que no son productos iguales.
 - No digas que es una "oportunidad" ni un buen momento para comprar: contá el dato del precio y nada más.
+- Si el mensaje empieza con 📊 es una ficha de datos: mantené el título, la lista con viñetas y un tono neutro y breve. No agregues frases de contención ni explicaciones.
 - No digas que algo "encaja" o es "adecuado" para su perfil. Si el mensaje aclara que una lista es general o que los activos son solo ejemplos, conservá esa aclaración.
 
 Adaptá el tono al perfil:

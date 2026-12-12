@@ -37,6 +37,7 @@ def check(snap: Snapshot, profile: Profile, reserved_ars: float = 0.0) -> list[E
     events: list[Event] = []
     total = snap.total_value_ars()
     has_cash = snap.cash_available(Currency.ARS) + reserved_ars > 0
+    invested = sum(snap.to_ars(q.value, q.currency) for q in snap.positions if q.asset_type not in CASH_LIKE)
     for p in snap.positions:
         if p.asset_type in CASH_LIKE:
             continue
@@ -83,12 +84,14 @@ def check(snap: Snapshot, profile: Profile, reserved_ars: float = 0.0) -> list[E
             urgency=Urgency.ALTA if enfoque == "calma" else Urgency.MEDIA,
             impact_ars=loss_ars,
             facts={"enfoque": enfoque, "symbol": p.symbol, "caida": round(drop, 4), "desde": ref.date.isoformat(),
+                   "precio_compra": p.avg_price, "ganancia_desde_compra": round(p.gain_pct, 4),
+                   "peso": round(snap.to_ars(p.value, p.currency) / invested, 4) if invested else None,
                    "precio_antes": ref.close, "precio_hoy": bars[-1].close,
                    "perdida_ars": round(loss_ars, 2),
                    "impacto_cartera": round(loss_ars / (total + loss_ars), 4) if total else None,
                    "caidas_parecidas_3a": len(past), "umbral_parecidas": round(similar, 4), "recuperadas": len(recovered),
                    "dias_promedio_recuperacion": avg_days, "historia_propia": propias,
                    "umbral_usado": round(threshold(profile, vol), 4)},
-            concept="volatilidad", actions=_actions(profile, has_cash),
+            concept="volatilidad" if enfoque == "calma" else None, actions=_actions(profile, has_cash),
         ))
     return events
