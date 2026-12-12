@@ -30,3 +30,14 @@ def test_no_avisa_antes_del_mes():
 def test_no_avisa_al_que_nunca_opero_seguido():
     """Para un holder, un mes sin operar no es un bache."""
     assert inactivity.check(cuenta(200, 1), Profile()) == []
+
+
+def test_la_persona_demo_no_hereda_las_operaciones_de_la_cuenta_real():
+    from app import personas
+    from tests.test_bot import CLOSES
+    real = snap(ars=1_000_000, history={"GOOGL": bars(CLOSES)},
+                activities=[act(0, K.DEPOSITO, 1_000_000), act(0, K.COMPRA, 80_000, symbol="AL30"),
+                            act(0, K.CAUCION_COLOCACION, 100_000), act(0, K.CAUCION_COLOCACION, 200_000)])
+    sofi = personas.apply(personas.PERSONAS["sofi"], real)
+    assert {a.symbol for a in sofi.activities if a.kind in inactivity.OPERATIONS} == {"GOOGL"}
+    assert inactivity.check(sofi, Profile()) == []  # compró una vez: un mes sin operar no es un bache

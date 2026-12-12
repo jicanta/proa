@@ -14,6 +14,8 @@ from app.market import DropEpisode, find_drop_episodes, price_on
 from app.profile import Onboarding
 from app.snapshot import Activity, ActivityKind, AssetType, Bar, Currency, Position, Snapshot
 
+MONEY_MOVES = {ActivityKind.DEPOSITO, ActivityKind.EXTRACCION, ActivityKind.DIVIDENDO, ActivityKind.RENTA,
+               ActivityKind.AMORTIZACION}
 SYMBOL = "GOOGL"
 DEFAULT_QTY = 120.0
 FIRST_BUY = date(2024, 6, 3)
@@ -89,7 +91,9 @@ def apply(persona: Persona, real: Snapshot, as_of: date | None = None) -> Snapsh
                                        quantity=qty, avg_price=avg, last_price=price_on(bars, day) or avg,
                                        sector="tecnologia", country="US"))
     # Los movimientos reales en pesos (el depósito inicial) se conservan para plata parada.
-    snap.activities = [a for a in snap.activities if a.symbol != SYMBOL and a.date <= day] + acts
+    # De la cuenta real se conservan solo los movimientos de plata (el depósito inicial, para plata parada).
+    # Sus compras, ventas y cauciones no son de la persona: su historial de operaciones es el de ejemplo.
+    snap.activities = [a for a in snap.activities if a.kind in MONEY_MOVES and a.date <= day] + acts
     if as_of and as_of < real.as_of:
         # Viaje al pasado: el depósito del simulador todavía "no pasó". Lo fechamos una semana antes.
         for a in snap.activities:
