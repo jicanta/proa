@@ -25,7 +25,7 @@ railway add --service proa           # crea el servicio vacío
 railway service link proa            # lo deja seleccionado (si dice que ya está, seguí)
 
 bash scripts/railway_vars.sh         # carga las variables. ANOTÁ la contraseña del panel que muestra
-railway volume add --mount-path /data   # disco para el estado y el token del MCP
+uv run python scripts/railway_volume.py   # disco /data para el estado y el token del MCP (necesita RAILWAY_TOKEN, ver abajo)
 railway up --ci                      # construye la imagen y deploya (2 a 4 minutos)
 railway domain --port 8000           # genera la URL pública y la muestra
 ```
@@ -43,11 +43,16 @@ railway service redeploy                 # solo si ya habías deployado
 
 En la pantalla de IOL elegí el modo **Automático**. Es la cuenta del simulador y Proa pide confirmación antes de cada operación.
 
-Hacé tu propio login en lugar de copiar el archivo `.mcp-auth/` de otra máquina: cada login tiene su propio token y así no se pisan entre sí.
+**La autorización del MCP no puede estar en dos lugares.** IOL cambia el refresh token cada vez que se renueva (cada 15 minutos), así que si dos procesos usan la misma autorización, el primero que renueva deja inválido al otro. Por eso:
+
+- Hacé tu propio login en lugar de copiar el archivo `.mcp-auth/` de otra máquina, o
+- pasale la tuya al deploy con `bash scripts/railway_persistence.sh --con-mcp`, que la sube y la retira de tu máquina.
+
+El deploy necesita el volumen `/data` para guardar los tokens renovados. Sin volumen, el MCP deja de funcionar en el siguiente reinicio.
 
 ## Verificar que quedó andando
 
-1. Abrí `https://TU-DOMINIO/health`. Tiene que responder `{"status":"ok"}`.
+1. Abrí `https://TU-DOMINIO/health`. Tiene que responder `"status":"ok"` y un autochequeo: `iol_api: true`, `iol_mcp_tools: 42` (0 si el MCP no está autorizado), `estado_persistente: true` (false si falta el volumen) y la versión deployada.
 2. Abrí `https://TU-DOMINIO/`. Pide usuario `proa` y la contraseña que mostró `railway_vars.sh`. Es el panel de operador.
 3. En Telegram, mandale `/start` a **@Varela32bot** y respondé las 4 preguntas. El estado no viaja entre máquinas: hay que dar `/start` de nuevo en el deploy.
 4. En el panel, tocá **"⏩ Pasan 5 días con la plata quieta"**. Tiene que llegar el aviso al chat.

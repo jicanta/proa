@@ -407,7 +407,9 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 - La cuenta del simulador quedó con 108 GOOGL, 103 AL30, dos cauciones que vencen el 13/12 y sin stop loss activos.
 
 **Pendiente**
-- [x] Deploy en Railway: https://proa-production-62377e06.up.railway.app (verificado 15:08: `/health` responde y el panel pide contraseña). **No correr Proa en local con el token de @Varela32bot mientras el deploy esté arriba.**
+- [x] Deploy en Railway: https://proa-production-62377e06.up.railway.app. Verificado 15:24 con el autochequeo de `/health`: API de IOL, 42 tools del MCP, bot, key de Claude, ejecución en simulador y volumen `/data`. **No correr Proa en local con el token de @Varela32bot mientras el deploy esté arriba.**
+- Redeploy desde cualquier máquina: `bash scripts/redeploy.sh` (necesita `RAILWAY_TOKEN` en `.env`). Revisión: `bash scripts/railway_check.sh`.
+- La autorización del MCP de IOL vive **solo en el deploy** (IOL rota el refresh token en cada renovación). Para usar el MCP en local hace falta otro login con `scripts/mcp_login.py`.
 - [ ] Probar a mano los flujos en Telegram contra el deploy.
 - [ ] Video de respaldo y ensayo del pitch.
 - [ ] No construido (roadmap): avisos por inactividad y calendario, concentración, dólares por origen, WhatsApp.
