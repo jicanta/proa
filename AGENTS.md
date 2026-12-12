@@ -2,7 +2,7 @@
 
 > Fuente de verdad para cualquier agente de código (Claude Code, Codex, Cursor, etc.) y para el equipo.
 > `CLAUDE.md` importa este archivo. Si cambia una decisión, **se actualiza acá primero**.
-> Última actualización: 2026-12-12 11:20 (ping-pong, ronda 1).
+> Última actualización: 2026-12-12 11:20 (ping-pong, ronda 2).
 
 ## 1. Contexto
 
@@ -21,10 +21,29 @@
 | ✅ | Nombre | **Proa** (proactivo; la proa va adelante) |
 | ✅ | Concepto | **Agente proactivo**: mira la cuenta de IOL y **te escribe primero** cuando pasa algo que importa |
 | ✅ | Usuario | Inversor **principiante** de IOL (cuenta abierta y fondeada, pero no sabe qué preguntar) |
-| ❓ | Canal | El equipo prefiere **WhatsApp** si sale rápido; Telegram como alternativa. Ver §9 |
-| ❓ | Watchers del MVP | Propuesta: plata parada, cobro que viene, caída/antipánico (ver tabla en idea-principal) |
+| ✅ | Canal | **Core independiente del canal** (interfaz `Channel`). Se desarrolla con **Telegram**; en paralelo se prueba **WhatsApp (Meta Cloud API)** con límite hasta las **13:30**. Si anda, la demo va por WhatsApp |
+| ✅ | Watchers | **Nivel 1 (obligatorio)**: plata parada, concentración, antipánico. **Nivel 2 (si hay tiempo)**: cobro que viene, resumen semanal. Ver §2.1 |
 | ✅ | Héroe de la demo | **Plata parada**: aviso → Explicame más → Simular (`validate_caucion` / `validate_fci_subscription`) → link de confirmación de IOL |
 | ❓ | Personalización | Propuesta: onboarding de 3 preguntas → nivel 0 a 3 + glosario de conceptos vistos |
+
+| ✅ | "Explicame más" | **Chat abierto** con Claude y las tools de lectura del MCP (allowlist) |
+| ✅ | Cuenta de la demo | Cuenta real con **pesos sin invertir** → la plata parada se muestra con números reales |
+
+### 2.1 Watchers
+
+| Nivel | Watcher | Datos reales hoy | Tools MCP principales |
+|---|---|---|---|
+| 1 | Plata parada 💸 | ✅ Sí | `get_balance`, `get_caucion_rates`, `get_fci_funds`, `validate_caucion`, `validate_fci_subscription` |
+| 1 | Concentración 🥚 | ✅ Sí | `get_portfolio`, `get_asset_info` |
+| 1 | Antipánico 📉 | ⚠️ La caída se inyecta con el modo demo; la historia es real | `get_portfolio`, `get_price_history`, `get_asset_quote` |
+| 2 | Cobro que viene 📅 | Depende de la cartera | `get_next_corporate_events`, `get_fixed_income_analytics` |
+| 2 | Resumen semanal 🗞️ | ✅ Sí | `get_portfolio`, `get_activities`, `get_price_history` |
+
+### 2.2 Restricciones del canal WhatsApp (si se usa)
+- Máximo **3 botones** de respuesta: `Explicame más` · `Simular` · `Hacerlo`. "Ahora no" va como texto o lista.
+- Ventana de **24 h**: en la demo, el celular le manda "hola" al número antes de empezar. En producción harían falta plantillas aprobadas por Meta (mencionarlo en el pitch como camino a escala).
+- Los callbacks entran por webhook público (túnel con cloudflared o ngrok).
+- Nada de bibliotecas no oficiales (whatsapp-web.js, Baileys): violan los términos de WhatsApp.
 
 ### Formato de cada mensaje proactivo
 1. **Qué pasó**, con números concretos de la cuenta
@@ -88,7 +107,7 @@ app/                 # (a crear) código del agente
   watchers/          #   un archivo por watcher
   engine.py          #   fetch → watchers → priorizar → redactar → enviar
   writer.py          #   prompts del LLM
-  bot.py             #   canal (Telegram) + callbacks
+  channels/          #   interfaz Channel + telegram.py + whatsapp.py
   profile.py         #   onboarding, nivel, conceptos vistos
   demo.py            #   "⏩ avanzar el tiempo": escenarios sobre datos reales
 fixtures/            # snapshots reales anonimizados (plan B offline)
@@ -116,11 +135,11 @@ tests/               # tests de watchers contra fixtures
 Se van completando y moviendo a las secciones de arriba.
 
 - [x] Nombre del producto → Proa
-- [ ] Canal: ¿WhatsApp (Meta Cloud API o Twilio) o Telegram?
+- [x] Canal → Telegram + WhatsApp con timebox
 - [x] Héroe de la demo → plata parada
-- [ ] Resto de los watchers del MVP
+- [x] Watchers → nivel 1 y nivel 2 (§2.1)
 - [ ] Camino de acceso a datos (A / B / C). **Nadie probó el MCP todavía: es la tarea #1**
-- [ ] Alcance de la conversación libre ("Explicame más": ¿chat abierto o respuesta única?)
+- [x] "Explicame más" → chat abierto con MCP
 - [ ] ¿Hay UI web además del canal? (dashboard de "conceptos aprendidos")
 - [ ] Roles del equipo (P1 integración, P2 cerebro, P3 producto/demo)
 - [ ] Criterios de evaluación y formato de entrega (preguntar a la organización)
@@ -134,3 +153,6 @@ Se van completando y moviendo a las secciones de arriba.
 | 09:50 | Detección determinística + LLM que redacta | Sin números inventados, auditable, defendible ante compliance |
 | 11:20 | Nombre: **Proa** | Corto; "proactivo" está en el nombre |
 | 11:20 | Héroe de la demo: **plata parada** | Pega en activación (cuentas fondeadas que no invierten) y se demuestra con datos reales aunque el mercado esté cerrado |
+| 11:30 | Canal agnóstico: Telegram ya, WhatsApp con timebox hasta las 13:30 | WhatsApp es más masivo en AR, pero el setup y el webhook son riesgosos |
+| 11:30 | 5 watchers repartidos en 2 niveles | El equipo quiere los 5; el nivel 1 asegura la demo |
+| 11:30 | "Explicame más" = chat abierto con el MCP | El MCP es protagonista de la parte de IA |
