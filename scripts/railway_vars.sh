@@ -14,6 +14,14 @@ railway variables --skip-deploys \
   --set "IOL_PASSWORD=$IOL_PASSWORD" \
   --set "TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN" \
   --set "PROA_TRADING=simulador" \
-  --set "PANEL_PASSWORD=$PANEL_PASSWORD" >/dev/null
+  --set "PANEL_PASSWORD=$PANEL_PASSWORD" \
+  --set "STATE_PATH=/data/state.json" \
+  --set "MCP_AUTH_PATH=/data/mcp.json" >/dev/null
+
+# Autorización del MCP de IOL (si ya se hizo `scripts/mcp_login.py`): el deploy arranca con ese token.
+if [ -f .mcp-auth/iol.json ]; then
+  railway variables --skip-deploys --set "IOL_MCP_AUTH_JSON=$(cat .mcp-auth/iol.json)" >/dev/null
+  echo "Autorización del MCP de IOL cargada."
+fi
 echo "Variables cargadas en Railway."
 echo "Panel de operador → usuario: proa · contraseña: $PANEL_PASSWORD"

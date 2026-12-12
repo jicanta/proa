@@ -61,10 +61,11 @@ class FileStorage(TokenStorage):
     """Tokens y datos del cliente OAuth en un JSON local."""
 
     def _read(self) -> dict[str, Any]:
-        if AUTH_PATH.exists():
-            return json.loads(AUTH_PATH.read_text())
-        seed = os.environ.get("IOL_MCP_AUTH_JSON")
-        return json.loads(seed) if seed else {}
+        """Lo más nuevo entre el archivo local y la semilla del entorno (deploy)."""
+        stored = json.loads(AUTH_PATH.read_text()) if AUTH_PATH.exists() else {}
+        seed_raw = os.environ.get("IOL_MCP_AUTH_JSON")
+        seed = json.loads(seed_raw) if seed_raw else {}
+        return seed if seed.get("saved_at", 0) > stored.get("saved_at", 0) else stored
 
     def _write(self, key: str, value: dict[str, Any]) -> None:
         data = self._read()
