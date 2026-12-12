@@ -22,7 +22,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 
-from app import actions, fmt, personas  # noqa: E402
+from app import actions, fmt, iol_mcp, personas  # noqa: E402
 from app.bot import Bot  # noqa: E402
 from app.channels.telegram import Telegram, TelegramError  # noqa: E402
 from app.iol_rest import IOLError, IOLRest  # noqa: E402
@@ -31,6 +31,26 @@ from app.writer import CONCEPTS  # noqa: E402
 log = logging.getLogger("proa.web")
 bot: Bot | None = None
 flash = ""  # último resultado, para mostrarlo en el panel
+checks: dict[str, object] = {}  # autochequeo al arrancar; se informa en /health (sin secretos)
+
+
+def self_check(b: Bot) -> None:
+    """Prueba cada dependencia una vez al arrancar: IOL, MCP de IOL, Telegram y la key de Claude."""
+    try:
+        b.iol.token()
+        checks["iol_api"] = True
+    except IOLError:
+        checks["iol_api"] = False
+    try:
+        checks["iol_mcp_tools"] = len(iol_mcp.list_tools()) if iol_mcp.authorized() else 0
+    except Exception as e:  # noqa: BLE001  (el MCP es opcional: no puede frenar el arranque)
+        log.warning("Autochequeo del MCP: %s", type(e).__name__)
+        checks["iol_mcp_tools"] = -1
+    checks["telegram_bot"] = b.username or None
+    checks["claude_key"] = bool(os.environ.get("ANTHROPIC_API_KEY"))
+    checks["ejecucion_en_simulador"] = actions.trading_enabled()
+    checks["estado_persistente"] = os.path.ismount(os.path.dirname(os.environ.get("STATE_PATH", "")) or "/nonexistent")
+    log.info("Autochequeo: %s", checks)
 
 
 @asynccontextmanager
@@ -41,6 +61,7 @@ async def lifespan(_: FastAPI):
         bot.username = bot.tg.me().get("username", "")
     except TelegramError as e:
         log.error("Telegram no responde: %s", e)
+    threading.Thread(target=self_check, args=(bot,), daemon=True).start()
     if os.environ.get("PROA_LOOPS", "on") != "off":  # "off": solo el panel (pruebas, o si otro proceso ya atiende el bot)
         threading.Thread(target=bot.poll_forever, daemon=True).start()
         threading.Thread(target=bot.tick_forever, daemon=True).start()
@@ -193,6 +214,6 @@ def reset() -> RedirectResponse:
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    """Estado del servicio y versión deployada (el commit, que carga scripts/redeploy.sh)."""
-    return {"status": "ok", "version": os.environ.get("PROA_VERSION", "desconocida")}
+def health() -> dict[str, object]:
+    """Estado del servicio, versión deployada (la carga scripts/redeploy.sh) y autochequeo del arranque."""
+    return {"status": "ok", "version": os.environ.get("PROA_VERSION", "desconocida"), "checks": checks}
