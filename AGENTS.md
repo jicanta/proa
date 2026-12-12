@@ -77,6 +77,33 @@
 - **Si lo ignora**: un re-aviso a los 7 días. Después, ese saldo solo aparece en el resumen semanal.
 - Cada respuesta alimenta la personalización (§2.4).
 
+### 2.5 Watcher: concentración (en definición)
+
+**Qué mide** (tres ejes)
+- **Por activo**: una acción, bono u ON que pesa demasiado. Los FCI y CEDEARs de ETFs (SPY, QQQ, etc.) **no cuentan**, porque ya están diversificados adentro.
+- **Por sector**: por ejemplo, "70% en bancos argentinos" aunque sean 3 acciones distintas. Sale de `get_asset_info` (⚠️ verificar que devuelva el sector).
+- **Por país o moneda**: por ejemplo, "100% riesgo Argentina". Los CEDEARs son exposición al exterior aunque coticen en pesos.
+
+**Umbral dinámico**: la base sale del **perfil** del onboarding (referencia: conservador 25%, moderado 40%, agresivo 60% por activo) y se ajusta según el **historial de respuestas** a notificaciones y la **cartera** (tamaño, cantidad de activos). ❓ Fórmula a definir en §2.4.
+
+**Acciones**: se ofrecen **las dos**.
+- **Diversificar sin vender**: la próxima plata que entre (o la que está parada) va a otra cosa. Se conecta con plata parada (§2.3): sus opciones priorizan lo que diversifica.
+- **Rebalancear**: vender una parte → el usuario elige el % → `validate_order` muestra costos e impuestos → link de confirmación.
+- Más `Explicame más` y `Ahora no`.
+
+**Frecuencia**: avisa al cruzar el umbral. Lo que sigue depende de la respuesta:
+- "No quiero hacer nada" → solo vuelve a avisar si la concentración sube **+10 puntos**.
+- "Lo hago más adelante" → vuelve a avisar en el plazo que eligió el usuario.
+- Si ese activo cae fuerte → se combina con antipánico.
+
+### 2.6 Watcher: suba fuerte / anti-euforia (nuevo, propuesto por un mentor)
+
+Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirle al usuario que rote parte de esa ganancia a otra inversión"*.
+- Es el **espejo de antipánico**: Proa acompaña el pánico y la euforia.
+- Una suba fuerte también aumenta la concentración, así que se coordina con §2.5 para no mandar dos avisos por lo mismo.
+- ⚠️ **CNV**: sugerir un activo puntual es recomendación. **Preguntarle al mentor** si IOL está cómodo con eso y bajo qué condiciones (idoneidad según el perfil). Plan por defecto: sugerir *categorías* según lo que le falta a la cartera.
+- ❓ Disparo, opciones y destino de la rotación: siguiente ronda.
+
 ### 2.4 Personalización y segmentación de perfiles (pendiente)
 
 Entradas: onboarding, cartera actual e historial de decisiones ante notificaciones. ❓ Ronda propia del ping-pong.
@@ -183,7 +210,9 @@ Se van completando y moviendo a las secciones de arriba.
 - [x] Personalización → onboarding + glosario vivo
 - [ ] 🚨 API key de LLM (no hay)
 - [x] Detalle de plata parada (§2.3)
-- [ ] Watcher concentración
+- [x] Watcher concentración (falta la fórmula del umbral, en §2.4)
+- [ ] Watcher suba fuerte / anti-euforia (§2.6)
+- [ ] 🗣️ Preguntar al mentor: ¿IOL acepta que el agente nombre activos puntuales? ¿Con qué condiciones?
 - [ ] Watcher antipánico
 - [ ] Reglas globales de notificación (límite por día, horarios, prioridad entre watchers)
 - [ ] Personalización y segmentación de perfiles (§2.4)
@@ -221,3 +250,5 @@ Se van completando y moviendo a las secciones de arriba.
 | 12:00 | USD: solo si vienen de flujos internos de IOL | Respeta los dólares de ahorro; avisa solo de la plata invertida que quedó parada |
 | 12:00 | En "Hacerlo" el monto lo elige el usuario | El agente no decide por él |
 | 12:10 | Plata parada cerrada: 3 días hábiles, piso de $1k, "Ahora no" con motivo, USD solo de flujos internos | Avisos relevantes, sin insistir y aprendiendo del usuario |
+| 12:20 | Concentración en 3 ejes (activo, sector, país/moneda), con umbral dinámico | La exposición real no se ve solo por activo |
+| 12:20 | Nuevo watcher: suba fuerte / anti-euforia, con rotación | Pedido del mentor; es el espejo de antipánico |
