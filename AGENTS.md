@@ -1,0 +1,133 @@
+# AGENTS.md: especificación del proyecto
+
+> Fuente de verdad para cualquier agente de código (Claude Code, Codex, Cursor, etc.) y para el equipo.
+> `CLAUDE.md` importa este archivo. Si cambia una decisión, **se actualiza acá primero**.
+> Última actualización: 2026-12-12 11:15 (antes del ping-pong de definición).
+
+## 1. Contexto
+
+- **Evento**: HackaIOL (Computer Society ITBA + IOL Inversiones). Sábado 12/12/2026, 11 a 19 h. Equipo de 3.
+- **Consigna**: construir algo con IA sobre el **MCP de IOL** (`https://mcp.invertironline.com`).
+- **Restricción dura**: hoy es sábado y **el mercado está cerrado**. Los precios no se mueven, así que la demo necesita un **modo demo** que reproduzca escenarios sobre datos reales.
+- **No hay sandbox de IOL**: todo es **plata real**.
+- La investigación previa está en [`docs/`](docs/). Arrancar por [`docs/ideas/idea-principal.md`](docs/ideas/idea-principal.md) y [`docs/tech/iol-mcp-y-api.md`](docs/tech/iol-mcp-y-api.md).
+
+## 2. Producto
+
+**Estado: en definición.** Lo marcado ✅ está decidido; lo marcado ❓ se resuelve en el ping-pong (sección 9).
+
+| | Tema | Valor |
+|---|---|---|
+| ❓ | Nombre | Candidatos: Proa, Che IOL, Brújula, Sereno, Copiloto |
+| ✅ | Concepto | **Agente proactivo**: mira la cuenta de IOL y **te escribe primero** cuando pasa algo que importa |
+| ✅ | Usuario | Inversor **principiante** de IOL (cuenta abierta y fondeada, pero no sabe qué preguntar) |
+| ❓ | Canal | Propuesta: Telegram (bot con botones inline) |
+| ❓ | Watchers del MVP | Propuesta: plata parada, cobro que viene, caída/antipánico (ver tabla en idea-principal) |
+| ❓ | Momento "wow" de la demo | Propuesta: plata parada → Explicame más → Simular (`validate_caucion`) → link de confirmación |
+| ❓ | Personalización | Propuesta: onboarding de 3 preguntas → nivel 0 a 3 + glosario de conceptos vistos |
+
+### Formato de cada mensaje proactivo
+1. **Qué pasó**, con números concretos de la cuenta
+2. **Por qué le importa** (plata, riesgo)
+3. **Un concepto** en 1 o 2 líneas, solo si no lo vio antes
+4. **Opciones, nunca "comprá X"**: `Explicame más` · `Simular` · `Hacerlo` · `Ahora no`
+5. Cierre: "Info educativa, no es asesoramiento."
+
+## 3. Principios de diseño (no negociables)
+
+1. **Detección determinística + explicación con LLM.** Los watchers son código puro sobre datos del MCP. El LLM **no decide cuándo molestar** y **no calcula números**: solo redacta, adapta el nivel y conversa.
+2. **Los números vienen del MCP o del código, nunca del LLM.** Si falta un dato, el mensaje lo dice.
+3. **Proactivo para el bienestar, no para el engagement.** Ningún watcher dispara por "oportunidad de mercado" ni empuja a operar más. Se empuja a entender, diversificar, no entrar en pánico y no dejar la plata perdiendo contra la inflación.
+4. **Humano en el loop.** El agente nunca opera solo.
+5. **La demo es el producto.** Lo que no se ve en la demo no existe para el jurado.
+
+## 4. Guardrails (seguridad y compliance)
+
+- El MCP se vincula en modo **"Confirmar operaciones"** o **"Solo lectura"**. Nunca "Automático".
+- Siempre `validate_*` antes de cualquier `place_*`, mostrando costos.
+- **Prohibido para el agente y para cualquier código del repo**: ejecutar `accept_ddjj`.
+- **Prohibido para agentes de código** (Claude Code, etc.) durante el desarrollo: llamar `place_order`, `place_caucion`, `subscribe_fci`, `redeem_fci`, `cancel_order`, `create_/delete_stop_loss_or_take_profit` o los endpoints REST equivalentes. Si hace falta probar un flujo operativo, se usa `validate_*` / `estimate` o fixtures, y lo ejecuta un humano.
+- Allowlist de tools del MCP explícita en el código (lectura + `validate_*` por defecto).
+- Anti-spam: máximo N mensajes por día, dedupe por evento, "Ahora no" que silencia.
+- Log de cada mensaje enviado con su evento disparador (auditable).
+
+## 5. Arquitectura (propuesta, se confirma en el ping-pong)
+
+```
+scheduler / botón "⏩ avanzar el tiempo"
+  → Fetcher (MCP o REST) → snapshot JSON (y se guarda en fixtures/)
+  → Watchers (Python puro) → Eventos {tipo, impacto_ars, datos, concepto}
+  → Priorizador + anti-spam
+  → Redactor LLM (Claude) con perfil/nivel → texto
+  → Bot (Telegram) con botones → callbacks: explicar / simular (validate_*) / hacer (link IOL) / ahora no
+```
+
+Acceso a datos (detalle en [`docs/tech/arquitectura.md`](docs/tech/arquitectura.md)):
+- **A**. Cliente MCP propio (SDK `mcp`, Streamable HTTP + OAuth PKCE con DCR).
+- **B**. Conector MCP de la API de Anthropic (`mcp_servers` + `mcp_toolset` con allowlist). Requiere el token OAuth igual.
+- **C**. REST de IOL (`api.iolinversiones.com`, password grant). **No es el MCP**: solo como fallback del loop de datos.
+
+## 6. Stack
+
+- **Python 3.12** con **uv** (`uv sync`, `uv run ...`).
+- Libs previstas: `mcp`, `anthropic`, `python-telegram-bot` (o `httpx` contra la Bot API), `pydantic`, `apscheduler`, `pytest`.
+- LLM: `claude-sonnet-5-5` para redactar; `claude-opus-5-5` para la conversación si sobra tiempo.
+- Estado: `state.json` o SQLite. Sin infra.
+
+## 7. Estructura del repo
+
+```
+AGENTS.md            # esta especificación
+CLAUDE.md            # importa AGENTS.md + notas para Claude Code
+README.md            # resumen + checklist del día
+.env.example         # variables de entorno (copiar a .env, que NO se commitea)
+docs/                # investigación previa: hackathon, ideas, tech, research, pitch
+app/                 # (a crear) código del agente
+  iol_client.py      #   conexión MCP/REST + guardado de fixtures
+  snapshot.py        #   modelos pydantic del snapshot (contrato entre integración y watchers)
+  watchers/          #   un archivo por watcher
+  engine.py          #   fetch → watchers → priorizar → redactar → enviar
+  writer.py          #   prompts del LLM
+  bot.py             #   canal (Telegram) + callbacks
+  profile.py         #   onboarding, nivel, conceptos vistos
+  demo.py            #   "⏩ avanzar el tiempo": escenarios sobre datos reales
+fixtures/            # snapshots reales anonimizados (plan B offline)
+tests/               # tests de watchers contra fixtures
+```
+
+**Contrato clave**: el formato del snapshot (`app/snapshot.py`). Es lo primero que se escribe, para que integración y watchers trabajen en paralelo.
+
+## 8. Convenciones de trabajo
+
+- `main` **siempre corre**. Commits chicos y seguidos, mensajes en español, en imperativo.
+- **Nunca commitear secretos**: `.env`, tokens OAuth, credenciales de IOL, token del bot. Están en `.gitignore`.
+- **Fixtures**: antes de commitear un snapshot real, quitar datos personales (número de cuenta, nombre, DNI/CUIT).
+- Los watchers llevan test con fixture. El resto, test solo si es barato.
+- Textos al usuario en **español rioplatense**, breves (máx. 6 líneas), cálidos y sin jerga innecesaria.
+- Code freeze a las **17:00**. Después, solo bugs de la demo.
+- Si un agente de código no está seguro de si algo opera con plata real, **pregunta antes**.
+- Toda decisión nueva de producto o arquitectura se escribe en este archivo (secciones 2, 5, 9 y 10).
+- Antes de tocar la integración con IOL, leer `docs/tech/iol-mcp-y-api.md`, que separa lo verificado de lo inferido.
+- Correr todo con `uv run`. Tests: `uv run pytest`.
+- Nunca leer, imprimir ni loguear el contenido de `.env` ni los tokens.
+
+## 9. Decisiones pendientes (ping-pong)
+
+Se van completando y moviendo a las secciones de arriba.
+
+- [ ] Nombre del producto
+- [ ] Canal (Telegram / web / otro)
+- [ ] Watchers del MVP y cuál es el héroe de la demo
+- [ ] Camino de acceso a datos (A / B / C) según lo que funcione en la prueba de OAuth
+- [ ] Alcance de la conversación libre ("Explicame más": ¿chat abierto o respuesta única?)
+- [ ] ¿Hay UI web además del canal? (dashboard de "conceptos aprendidos")
+- [ ] Roles del equipo (P1 integración, P2 cerebro, P3 producto/demo)
+- [ ] Criterios de evaluación y formato de entrega (preguntar a la organización)
+- [ ] Repo en GitHub: nombre, visibilidad, acceso de los 3
+
+## 10. Registro de decisiones
+
+| Hora | Decisión | Por qué |
+|---|---|---|
+| 09:50 | Idea: agente proactivo para principiantes | Diferencia frente a los "chats más" que harán otros equipos; le sirve al negocio de IOL (activación y retención) |
+| 09:50 | Detección determinística + LLM que redacta | Sin números inventados, auditable, defendible ante compliance |

@@ -1,0 +1,29 @@
+# Secretos
+.env
+.env.*
+!.env.example
+*.token
+tokens/
+.mcp-auth/
+
+# Estado local del agente
+state.json
+*.sqlite
+*.db
+logs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node (por si usamos el inspector o una UI)
+node_modules/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
