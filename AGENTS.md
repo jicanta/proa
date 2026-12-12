@@ -2,7 +2,7 @@
 
 > Fuente de verdad para cualquier agente de código (Claude Code, Codex, Cursor, etc.) y para el equipo.
 > `CLAUDE.md` importa este archivo. Si cambia una decisión, **se actualiza acá primero**.
-> Última actualización: 2026-12-12 11:20 (ping-pong, ronda 3).
+> Última actualización: 2026-12-12 11:20 (ping-pong, ronda 4).
 
 ## 1. Contexto
 
@@ -31,6 +31,7 @@
 
 | ✅ | "Explicame más" | **Chat abierto** con Claude y las tools de lectura del MCP (allowlist) |
 | ✅ | Cuenta de la demo | Cuenta real con **pesos sin invertir** → la plata parada se muestra con números reales |
+| ✅ | "Hacerlo" en la demo | **Se confirma en vivo** una caución chica (~$10.000) desde el link de IOL, y la confirma un humano. ⚠️ Hoy es sábado: **probar antes** si IOL acepta cauciones o las encola fuera de horario. Si no, plan B: mostrar el link sin confirmar |
 
 ### 2.1 Watchers
 
@@ -149,8 +150,9 @@ Se van completando y moviendo a las secciones de arriba.
 - [x] UI web → panel de operador + vista de impacto (FastAPI)
 - [x] Personalización → onboarding + glosario vivo
 - [ ] 🚨 API key de LLM (no hay)
-- [ ] Roles del equipo (P1 integración, P2 cerebro, P3 producto/demo)
-- [ ] Criterios de evaluación y formato de entrega (preguntar a la organización)
+- [ ] Roles del equipo (propuesta en §11)
+- [ ] Criterios de evaluación, hora de entrega y duración del pitch (**preguntar en el kickoff**)
+- [ ] Verificar cómo devuelve el MCP el link de confirmación en modo "Confirmar operaciones" y si funciona con el mercado cerrado
 - [ ] Repo en GitHub: nombre, visibilidad, acceso de los 3
 
 ## 10. Registro de decisiones
@@ -167,3 +169,14 @@ Se van completando y moviendo a las secciones de arriba.
 | 11:40 | Panel web de operador para disparar escenarios | El mercado está cerrado; la demo no debe mostrar comandos raros en el chat |
 | 11:40 | Onboarding de 3 preguntas + glosario vivo | Personalización visible; se parece al test de perfil del inversor de la CNV |
 | 11:40 | FastAPI único (panel + impacto + webhook de WhatsApp) | Un solo proceso, sin build de frontend |
+| 11:50 | "Hacerlo" confirma en vivo una caución chica | Es el cierre más potente; riesgo mínimo con humano en el loop |
+
+## 11. Reparto propuesto (a confirmar)
+
+| Rol | Primeras 2 horas (hasta el hito de las 13:00) | Después |
+|---|---|---|
+| **P1 Integración IOL** | Probar el MCP (inspector → token) · `iol_client.py` · guardar fixtures anonimizados | `validate_*` → link de confirmación · probar caución con el mercado cerrado |
+| **P2 Cerebro** | `snapshot.py` (contrato) · watcher plata parada contra fixtures · `writer.py` | Concentración y antipánico · onboarding + glosario · chat abierto con MCP |
+| **P3 Producto y demo** | Bot de Telegram + botones · esqueleto FastAPI del panel | Timebox de WhatsApp (hasta 13:30) · escenarios de demo · vista de impacto · pitch y video |
+
+**Hito 13:00**: un mensaje real de plata parada, generado por Proa con datos del MCP, llega al celular.
