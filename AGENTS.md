@@ -49,25 +49,33 @@
 - Los callbacks entran por webhook público (túnel con cloudflared o ngrok).
 - Nada de bibliotecas no oficiales (whatsapp-web.js, Baileys): violan los términos de WhatsApp.
 
-### 2.3 Watcher: plata parada (en definición)
+### 2.3 Watcher: plata parada ✅
 
 **Disparo en ARS**
 - `umbral = max(2% del valor total de la cuenta, $15.000)`
-- **Aviso principal**: saldo disponible en ARS ≥ `umbral` → "tenés $X parados perdiendo contra la inflación".
-- **Aviso suave**: saldo disponible en ARS > 0 pero < `umbral`, quieto durante **7 días** → "no estás aprovechando el 100% de tu plata". ❓ Falta definir si tiene piso.
-- ❓ Cuántos días tiene que estar quieto el saldo antes del aviso principal.
+- **Aviso principal**: saldo disponible en ARS ≥ `umbral` y quieto ≥ **3 días hábiles** → "tenés $X parados perdiendo contra la inflación".
+- **Aviso suave**: saldo disponible en ARS entre **$1.000** y `umbral`, quieto **7 días** → "no estás aprovechando el 100% de tu plata".
 
-**Dólares (USD)**: depende del historial de la cuenta (`get_activities`).
-- Si los USD entraron como **ahorro** (depósito externo) y el usuario nunca los invierte → **no se miran**. Se respeta la decisión de ahorrar.
-- Si los USD vienen de **flujos dentro de IOL** (vencimiento de caución, dividendos, renta o amortización de bonos, venta de un activo en USD) → **sí se miran**: es plata que el usuario ya tenía invertida y quedó parada.
-- ⚠️ Hay que verificar con un `get_activities` real que el origen de cada movimiento se pueda distinguir.
+**Disparo en USD** (con `get_activities`)
+- Monto parado en USD = suma de **ingresos internos de IOL en USD** (vencimiento de caución, dividendos, renta o amortización de bonos, venta de activos) **desde la última inversión en USD**, con el saldo USD disponible como tope.
+- Los USD que entraron como **ahorro** (depósito externo) no se tocan.
+- ⚠️ Hay que verificar con un `get_activities` real que se pueda distinguir el origen de cada movimiento.
+- 💡 Idea a futuro: **colchón de ahorro en USD** configurable (por ejemplo, 10k USD en efectivo o en un FCI money market en dólares). Todo lo que supere el colchón se considera invertible.
 
-**Contenido**: qué pasó (monto, días), cuánto pierde (lo calcula el código con la inflación mensual del INDEC), opciones para ponerla a rendir con tasas reales del día.
+**Contenido**: qué pasó (monto, días), cuánto pierde (lo calcula el código con la inflación mensual del INDEC; en USD se habla de costo de oportunidad, no de pérdida) y opciones para ponerla a rendir, con las tasas reales del día.
 
-**Opciones ofrecidas**: **personalizadas** según las respuestas del onboarding, la cartera actual y las decisiones previas del usuario ante otras notificaciones. ❓ Mecanismo a definir en la ronda de personalización (§2.4). Límite: se personaliza el *tipo* de instrumento y el orden, nunca se recomienda un activo puntual.
+**Opciones ofrecidas**: **personalizadas** según el onboarding, la cartera actual y las decisiones previas del usuario ante notificaciones (§2.4). Se personaliza el *tipo* de instrumento y el orden; nunca se recomienda un activo puntual.
 
-**Acciones**
-- `Hacerlo` → **el usuario elige el monto** (25% · 50% · Todo · escribir un monto) → `validate_*` muestra los costos → link de confirmación de IOL.
+**Acciones y lo que pasa después**
+- `Explicame más` → chat abierto con el MCP, al nivel del usuario.
+- `Simular` → compara las opciones para el saldo parado con `validate_*` (costos e impuestos reales).
+- `Hacerlo` → **el usuario elige el monto** (25% · 50% · Todo · escribir un monto) → `validate_*` → link de confirmación de IOL.
+- `Ahora no` → pregunta el motivo:
+  - "La voy a usar pronto" → no vuelve a avisar sobre ese saldo; reaparece solo si sigue quieto 7 días más.
+  - "No me interesa invertirla" → se marca como ahorro elegido; no se avisa más sobre ese saldo y la personalización lo registra.
+  - "Avisame más tarde" → re-aviso en 3 días hábiles.
+- **Si lo ignora**: un re-aviso a los 7 días. Después, ese saldo solo aparece en el resumen semanal.
+- Cada respuesta alimenta la personalización (§2.4).
 
 ### 2.4 Personalización y segmentación de perfiles (pendiente)
 
@@ -174,7 +182,10 @@ Se van completando y moviendo a las secciones de arriba.
 - [x] UI web → panel de operador + vista de impacto (FastAPI)
 - [x] Personalización → onboarding + glosario vivo
 - [ ] 🚨 API key de LLM (no hay)
-- [ ] Detalle de plata parada (§2.3): días previos al aviso, piso del aviso suave, re-avisos
+- [x] Detalle de plata parada (§2.3)
+- [ ] Watcher concentración
+- [ ] Watcher antipánico
+- [ ] Reglas globales de notificación (límite por día, horarios, prioridad entre watchers)
 - [ ] Personalización y segmentación de perfiles (§2.4)
 - [ ] Roles del equipo (propuesta en §11)
 - [ ] Criterios de evaluación, hora de entrega y duración del pitch (**preguntar en el kickoff**)
@@ -209,3 +220,4 @@ Se van completando y moviendo a las secciones de arriba.
 | 12:00 | Umbral de plata parada = max(2% de la cuenta, $15k) + aviso suave a los 7 días por debajo del umbral | Escala con el tamaño de la cuenta y no ignora a las cuentas chicas |
 | 12:00 | USD: solo si vienen de flujos internos de IOL | Respeta los dólares de ahorro; avisa solo de la plata invertida que quedó parada |
 | 12:00 | En "Hacerlo" el monto lo elige el usuario | El agente no decide por él |
+| 12:10 | Plata parada cerrada: 3 días hábiles, piso de $1k, "Ahora no" con motivo, USD solo de flujos internos | Avisos relevantes, sin insistir y aprendiendo del usuario |
