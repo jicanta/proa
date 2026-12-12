@@ -133,7 +133,7 @@ Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirl
 
 **Transparencia**: el perfil es **visible y editable** ("Proa te ve como: Holder de acero 💎 · riesgo moderado"). Si el usuario lo corrige, la corrección pesa en el cálculo.
 
-**Dimensiones (propuesta, a validar)**
+**Dimensiones** ✅
 
 | Dimensión | Rango | Se calcula con | Mueve |
 |---|---|---|---|
@@ -143,7 +143,12 @@ Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirl
 | `liquidez` | 0-100 | Onboarding (efectivo) + motivos de "Ahora no" en plata parada | Umbral y re-avisos de plata parada |
 | `rotacion` | 0-100 | Frecuencia de operaciones + cuántos "Hacerlo" vs "No hacer nada" | Frecuencia de avisos de anti-euforia y rotación |
 
-**Arquetipos (propuesta, a validar)**: 🐢 Ahorrista cauto · 💎 Holder de acero · ⚡ Trader inquieto · 🧭 Explorador · 🎯 Estratega
+**Arquetipos** ✅: 🐢 Ahorrista cauto · 💎 Holder de acero · ⚡ Trader inquieto · 🧭 Explorador · 🎯 Estratega. Se asignan en código según las dimensiones.
+
+**Reglas de cálculo** ✅
+- **Pesa más lo que hace que lo que dice**: comportamiento ~70%, onboarding ~30%. Si se contradicen, Proa lo dice con tacto ("Dijiste que bancabas caídas, pero en marzo vendiste. Te voy a cuidar un poco más").
+- **Se actualiza un poco con cada señal** (media móvil exponencial): cada respuesta u operación mueve la dimensión unos puntos. En la demo, el perfil cambia en vivo.
+- La corrección manual del usuario es una señal de peso alto.
 
 ### Formato de cada mensaje proactivo
 1. **Qué pasó**, con números concretos de la cuenta
@@ -255,7 +260,7 @@ Se van completando y moviendo a las secciones de arriba.
 - [ ] Watcher antipánico
 - [ ] Reglas globales de notificación (límite por día, horarios, prioridad entre watchers)
 - [x] Personalización: estructura, señales, arranque y transparencia (§2.4)
-- [ ] Personalización: validar dimensiones, arquetipos, pesos y velocidad de actualización
+- [x] Personalización: dimensiones, arquetipos, pesos y velocidad
 - [ ] Roles del equipo (propuesta en §11)
 - [ ] Criterios de evaluación, hora de entrega y duración del pitch (**preguntar en el kickoff**)
 - [ ] Verificar cómo devuelve el MCP el link de confirmación en modo "Confirmar operaciones" y si funciona con el mercado cerrado
@@ -299,3 +304,4 @@ Se van completando y moviendo a las secciones de arriba.
 | 12:45 | Universo curado de activos en código, 2-3 destinos por aviso | Auditable; el LLM no puede inventar activos |
 | 12:45 | Umbral de recompra según el temperamento del usuario | Nervioso → avisa antes; holder → más tolerancia |
 | 12:55 | Perfil = dimensiones + arquetipo; arranca leyendo el historial de IOL; visible y editable | Personalización real desde el día 1, transparente y auditable |
+| 13:00 | 5 dimensiones y 5 arquetipos; el comportamiento pesa 70%; actualización con media móvil | Lo que el usuario hace predice mejor que lo que dice; el cambio de perfil se ve en vivo |
