@@ -205,6 +205,21 @@ def _calendario(f: dict) -> str:
     return ""
 
 
+def _inactividad(f: dict) -> str:
+    lines = [f"👋 Hace {f['dias']} días que no operás, y venías operando seguido: hiciste {f['operaciones_previas']} "
+             f"operaciones en los 6 meses anteriores. Tu última operación fue el {fmt.day(f['ultima_operacion'])}."]
+    if f["invertido"] and abs(f["cambio_pct"]) >= 0.001:
+        sentido = "más" if f["cambio_ars"] >= 0 else "menos"
+        partes = " · ".join(f"{p['symbol']} {'+' if p['cambio_pct'] >= 0 else '−'}{fmt.pct(abs(p['cambio_pct']))}" for p in f["posiciones"])
+        lines.append(f"Mientras no mirabas: lo que tenés invertido vale {fmt.money(f['invertido'])}, "
+                     f"{fmt.money(abs(f['cambio_ars']))} {sentido} que ese día ({partes}).")
+    elif f["invertido"]:
+        lines.append(f"Lo que tenés invertido vale {fmt.money(f['invertido'])}, casi lo mismo que ese día.")
+    if f.get("monto", 0) >= 1000:
+        lines.append(f"Además tenés {fmt.money(f['monto'])} sin invertir.")
+    return "\n\n".join(lines)
+
+
 def render(event: Event, profile: Profile, seen: list[str]) -> str:
     """Plantilla determinística. Es también el plan B si Claude no está disponible."""
     f = event.facts
@@ -216,6 +231,8 @@ def render(event: Event, profile: Profile, seen: list[str]) -> str:
         body = _anti_euforia(f)
     elif event.kind == "calendario":
         body = _calendario(f)
+    elif event.kind == "inactividad":
+        body = _inactividad(f)
     elif event.kind == "piso":
         body = (f"🛟 {f['symbol']} tocó el piso que me pediste vigilar: está en {fmt.money(f['precio'])} "
                 f"(tu piso era {fmt.money(f['piso'])}). Vos decidís qué hacer.")

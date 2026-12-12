@@ -31,7 +31,7 @@ from app.profile import Onboarding, Profile, build_profile
 from app.snapshot import Currency, Snapshot
 from app.state import State, load
 from app.universe import BY_SYMBOL, allowed_symbols
-from app.watchers import calendar, drawdown, idle_cash, rally
+from app.watchers import calendar, drawdown, idle_cash, inactivity, rally
 from app.writer import chat, polish, render, render_profile
 
 log = logging.getLogger("proa.bot")
@@ -150,7 +150,8 @@ class Bot:
             for event in detect(snap, self.state):
                 self.send_event(event, snap)
                 # Un aviso de calendario se manda una sola vez por fecha; el resto, una vez por día.
-                until = date.fromisoformat(event.facts["fecha"]) if event.kind == "calendario" else snap.as_of
+                until = (date.fromisoformat(event.facts["fecha"]) if event.kind == "calendario"
+                         else snap.as_of + timedelta(days=30) if event.kind == "inactividad" else snap.as_of)
                 self.state.snoozed[event.key] = (until + timedelta(days=1)).isoformat()
                 sent += 1
             sent += self._check_floors(snap)
@@ -201,6 +202,12 @@ class Bot:
                 snap = self.view()
                 events = rally.check(snap, st.profile, st.reserved_ars)
                 label = "suba fuerte"
+            elif name == "inactivo":
+                gone = inactivity.days_inactive(self.view())
+                skip = max(0, inactivity.INACTIVE_DAYS + 1 - (gone or 0))  # viaja hasta que pase un mes sin operar
+                snap = self.view(skip_days=skip)
+                events = inactivity.check(snap, st.profile, st.reserved_ars)
+                label = "un mes sin operar" + (f" (avanzando {skip} días)" if skip else "")
             elif name == "calendario":
                 chosen = next((i for i in self.upcoming() if calendar_events.item_key(i) == item), None)
                 if chosen is None:
@@ -223,6 +230,9 @@ class Bot:
                 if name in ("caida", "suba") and not snap.positions:
                     return ("La cuenta real del simulador no tiene posiciones, así que no hay caída ni suba que avisar. "
                             "Elegí a Sofi o a Tomi para este escenario.")
+                if name == "inactivo":
+                    return (f"Escenario {label}: este usuario no venía operando seguido, así que para Proa no es un bache "
+                            "y no manda aviso.")
                 return f"Escenario {label}: para este perfil ({st.profile.archetype}) Proa decide no mandar aviso."
             self.send_event(events[0], snap)
             return f"Enviado: {label}."

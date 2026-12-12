@@ -21,6 +21,7 @@ Corre en Railway, contra la cuenta del equipo en el simulador de IOL.
 | 💸 **Plata parada** | Saldo sin invertir mayor a `max(2% de la cuenta, $15.000)` durante 3 días hábiles | Compara contra la inflación y contra lo que pagan hoy los fondos de dinero de Mercado Pago, Ualá, Balanz y Cocos · simular una caución con costos reales · colocarla · "Ahora no" con motivo |
 | 📉 **Antipánico** | Una posición cae fuerte en 1 a 5 días. El umbral depende de tu temperamento (−5% si sos nervioso, −15% si aguantás) y de la volatilidad del activo | Mantener · proteger con un stop loss real · comprar más · vender una parte |
 | 📅 **Calendario** | En los días previos a una fecha que importa: aguinaldo (30/6 y 18/12), cierre de trimestre, elecciones, resultados de una empresa que tenés (fecha estimada de Nasdaq) o un cobro de dividendos o bonos (MCP de IOL) | Según la fecha: simular y colocar una caución · proteger con un stop loss · no hacer nada |
+| 👋 **Usuario inactivo** | Alguien que venía operando seguido (3 o más operaciones en 6 meses) lleva 30 días sin operar. Al que nunca operó seguido no le avisa | Le cuenta qué pasó con su cartera mientras no miraba · simular o colocar una caución con la plata quieta · no hacer nada |
 | 🚀 **Anti-euforia** | Una posición gana 15% o más desde tu compra | Asegurar la ganancia con un stop loss · rotar una parte (lista general de categorías, con activos de ejemplo) · pasar a efectivo |
 
 Además:
@@ -99,7 +100,7 @@ Otros comandos del bot: `/perfil` y `/revisar` (revisa la cuenta en el momento).
 ### Tests
 
 ```bash
-uv run pytest                                                         # 52 tests, sin red: watchers, perfil, redactor y flujos del bot
+uv run pytest                                                         # 57 tests, sin red: watchers, perfil, redactor y flujos del bot
 PROA_TRADING=simulador uv run python scripts/e2e_live.py --sin-operar  # punta a punta contra IOL, Claude y el MCP reales
 PROA_TRADING=simulador uv run python scripts/e2e_live.py               # ídem, y además ejecuta en el simulador
 ```
@@ -133,7 +134,7 @@ app/
   snapshot.py      contrato: la foto de la cuenta que consumen todos
   iol_rest.py      cliente de la API de IOL · iol_client.py: respuestas de IOL → Snapshot
   iol_mcp.py       cliente del servidor MCP de IOL (OAuth, tools, renovación de token)
-  watchers/        idle_cash.py · drawdown.py · rally.py · calendar.py
+  watchers/        idle_cash.py · drawdown.py · rally.py · calendar.py · inactivity.py
   calendar_events.py  fechas: aguinaldo, trimestre, elecciones, resultados (Nasdaq) y cobros (MCP de IOL)
   market.py        caídas, recuperaciones y volatilidad sobre el historial
   profile.py       dimensiones, arquetipos y "ya te conozco"
@@ -146,7 +147,7 @@ app/
   personas.py      personas demo sobre precios reales
   web.py           panel en vivo (controles, perfil, impacto y actividad) y arranque
   trace.py         traza de lo que hace Proa por dentro, para el panel
-tests/             52 tests
+tests/             57 tests
 scripts/           prueba de punta a punta (e2e_live.py), pruebas de conexión con IOL y preparación de la cuenta
 docs/              investigación, bases del evento y pitch
 AGENTS.md          especificación completa y registro de decisiones
@@ -154,7 +155,7 @@ AGENTS.md          especificación completa y registro de decisiones
 
 ## Lo que sigue (roadmap)
 
-Concentración por activo, sector y moneda · dólares según su origen y colchón de ahorro · medición del bache de inactividad contra el ritmo propio del usuario · noticias con fuente · recompra con plan definido por el usuario · fondos comunes como destino de la plata parada (vía MCP) · WhatsApp.
+Concentración por activo, sector y moneda · dólares según su origen y colchón de ahorro · umbral de inactividad ajustado al ritmo propio de cada usuario · noticias con fuente · recompra con plan definido por el usuario · fondos comunes como destino de la plata parada (vía MCP) · WhatsApp.
 
 ---
 

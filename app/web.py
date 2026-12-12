@@ -156,6 +156,7 @@ __WARN__
 <div class="row"><form action="/scenario"><input type="hidden" name="name" value="plata_parada"><button class="go">⏩ Pasan 5 días con la plata quieta</button></form></div>
 <div class="row"><form action="/scenario"><input type="hidden" name="name" value="caida"><select name="day">__DROPS__</select><button class="go">⏩ Caída real de __SYMBOL__</button></form></div>
 <div class="row"><form action="/scenario"><input type="hidden" name="name" value="suba"><button class="go">⏩ Suba fuerte</button></form></div>
+<div class="row"><form action="/scenario"><input type="hidden" name="name" value="inactivo"><button class="go">⏩ Pasa un mes sin operar</button></form></div>
 <div class="row"><form action="/scenario"><input type="hidden" name="name" value="calendario"><select name="item">__DATES__</select><button class="go">⏩ Fecha de calendario</button></form></div>
 <div class="row"><form action="/tick"><button>Revisar la cuenta ahora</button></form><form action="/reset"><button>Reiniciar la demo</button></form></div>
 <p class="mute">El panel no inventa eventos: mueve la fecha que ve Proa y corre las mismas reglas de siempre. Las caídas y las fechas son reales.</p></div>

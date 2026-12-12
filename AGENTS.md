@@ -384,6 +384,8 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 | 15:55 | **Proa informa, no recomienda**: listas generales (no por perfil), mismas opciones para todos, consentimiento inicial, frases de recomendación bloqueadas | RG CNV 1002/2024: asesoramiento = recomendación personalizada según las circunstancias del cliente. Ver `docs/research/cumplimiento.md` |
 | 15:55 | El perfil mueve umbrales, tono, nivel y qué historia se muestra; **ya no** el orden de destinos ni las opciones | Lo mismo |
 
+| 16:25 | Aviso de usuario inactivo: 30 días sin operar para quien venía operando seguido (3+ operaciones en 6 meses) | Es el "bache" del norte del producto; al holder no le avisa |
+
 ## 13. Estado actual (14:50)
 
 **Construido y verificado contra el simulador**

@@ -16,13 +16,18 @@ La idea es que el jurado vea las dos caras a la vez: lo que recibe el usuario y 
 | # | Tiempo | Qué hacés | Qué se ve | Qué decís |
 |---|---|---|---|---|
 | 1 | 20 s | Mostrás la franja de 6 pasos del panel | Los contadores en cero | "Proa lee tu cuenta por la API de IOL, detecta con reglas, Claude redacta, el código valida, te escribe, y vos confirmás. Ahora lo ven pasar." |
-| 2 | 40 s | **⏩ Pasan 5 días con la plata quieta** | En el panel: las llamadas a IOL, "Regla cumplida", "Claude → validado". En el celular: llega el aviso | "Nadie le preguntó nada. Los números son de la cuenta, las tasas son de hoy, y compara con Mercado Pago sin decir qué conviene." |
-| 3 | 30 s | En el chat: **Simular** → **Hacerlo** → **25%** → **✅ Confirmar** | Costos reales; después "Orden: ejecutada en el simulador" y sube "puestos a rendir" | "Primero ve los costos. Nada se ejecuta sin su confirmación. Dos toques y la plata dejó de estar quieta." |
-| 4 | 30 s | Escribís en el chat: **¿Qué fondos de dinero hay en IOL y cuánto paga la caución a 7 días?** | En el panel aparecen en violeta las tools del MCP que eligió Claude | "Acá Claude usa el MCP de IOL: decide qué consultar y lo consulta en vivo. Solo tiene habilitadas las tools de lectura." |
-| 5 | 40 s | **Tomi ⚡** → elegís la caída del **25/09/2025** → **⏩ Caída real** → después **Sofi 💎** → la misma caída | A Tomi le llega el aviso. Con Sofi el panel dice "Regla NO cumplida: Proa no escribe" | "La misma caída real. Tomi vendió en cada caída, así que le avisa antes. Sofi nunca vendió: no la molesta. Lo que hacés pesa más que lo que decís." |
-| 6 | 30 s | Con **Sofi 💎**: **⏩ Suba fuerte** → **Rotar una parte** → **SPY** → **10%** → **✅ Confirmar** | Dos órdenes en el panel: venta de GOOGL y compra de SPY | "El caso que nos planteó el mentor: sube fuerte y nadie te dice nada. Proa muestra una lista general, no una recomendación, y vos elegís." |
-| 7 | 20 s | **Cuenta real** → elegís **18/12/2026 · aguinaldo** → **⏩ Fecha de calendario** | Llega el aviso del aguinaldo | "Esto es para los baches: fechas reales que dan un motivo para escribir. El aguinaldo se paga este viernes." |
-| 8 | 10 s | Volvés a la franja de arriba | Los contadores | "En tres minutos: tantas llamadas a la API, tantas al MCP, cada texto validado y cada operación confirmada por el usuario." |
+| 2 | 40 s | **Cuenta real** → elegís **18/12/2026 · aguinaldo** → **⏩ Fecha de calendario** | En el panel: las llamadas a IOL, "Regla cumplida", "Claude → validado". En el celular: el aviso | "Nadie le preguntó nada. El aguinaldo se paga este viernes: Proa usa una fecha real como motivo para escribir, con el saldo y la tasa de hoy." |
+| 3 | 40 s | **Tomi ⚡** → **⏩ Pasa un mes sin operar** | A Tomi le llega "Hace 31 días que no operás…" con lo que pasó con su cartera | "Tomi operaba seguido y dejó de hacerlo. Proa le cuenta qué pasó mientras no miraba, con sus números. Este es el bache que queremos cerrar." |
+| 4 | 20 s | **Sofi 💎** → **⏩ Pasa un mes sin operar** | El panel dice "no es un bache y no manda aviso" | "Sofi compró una vez y no tocó más. Para ella, un mes sin operar es normal: no la molesta." |
+| 5 | 40 s | **Tomi ⚡** → caída del **25/09/2025** → **⏩ Caída real** → después **Sofi 💎** → la misma caída | A Tomi le llega el aviso. Con Sofi: "Regla NO cumplida: Proa no escribe" | "La misma caída real. Tomi vendió en cada caída, así que le avisa antes. Sofi nunca vendió. Lo que hacés pesa más que lo que decís." |
+| 6 | 10 s | Volvés a la franja de arriba | Los contadores | "Cada número salió de IOL, cada texto pasó por el validador y nada se ejecuta sin confirmación." |
+
+### Si sobra tiempo o lo piden
+
+- **Del aviso a la operación:** **Cuenta real** → **⏩ Pasan 5 días con la plata quieta** → en el chat *Simular* → *Hacerlo* → *25%* → *✅ Confirmar*. Se ve la orden ejecutada en el simulador.
+- **El MCP de IOL en el chat:** escribir "¿Qué fondos de dinero hay en IOL y cuánto paga la caución a 7 días?". En el panel aparecen en violeta las tools que eligió Claude.
+- **Rotación (el caso del mentor):** **Sofi 💎** → **⏩ Suba fuerte** → *Rotar una parte* → *SPY* → *10%* → *✅ Confirmar*.
+- **Stop loss real:** en el aviso de caída de Tomi, *Proteger* → *10% abajo* → *✅ Confirmar*.
 
 ## Si algo falla
 

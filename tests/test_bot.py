@@ -263,3 +263,11 @@ def test_calendario_viaja_a_la_fecha_y_manda_el_aviso(bot):
     tap(bot, next(d for d in bot.tg.last[1] if d.endswith(":proteger")))
     assert "piso" in bot.tg.last[0]
     assert bot.run_scenario("calendario", item="no-existe") == "Esa fecha ya no está en el calendario."
+
+
+def test_escenario_inactivo_distingue_al_que_operaba_seguido(bot):
+    bot.set_persona("tomi")  # vende y recompra en cada caída: opera seguido
+    assert bot.run_scenario("inactivo").startswith("Enviado")
+    assert "que no operás" in bot.tg.last[0]
+    bot.set_persona("sofi")  # compró una vez y no tocó más
+    assert "no es un bache" in bot.run_scenario("inactivo")
