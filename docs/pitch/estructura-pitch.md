@@ -19,6 +19,12 @@
 **0:45 · Solución (20 s)**
 > "{Nombre} es el primer agente de IOL que **te habla primero**. Mira tu cuenta, detecta lo que importa y te lo explica con tu propia plata, a tu nivel. Vos decidís."
 
+**Diferencial a decir en la solución: reactivación** (resumen en [puntos-clave.md](puntos-clave.md))
+> "Para reactivar a alguien que no entra, no podés esperarlo adentro. Proa va a donde está, le habla de su plata y le deja resolverlo en dos toques."
+- El inactivo no entra a la app: un chat reactivo (MCP, Bull IA) nunca lo alcanza.
+- Un push también llega afuera, pero es genérico y obliga a abrir la app. Proa suma dos cosas: **habla con los números de su cuenta** y **se resuelve en el mismo chat** (simular con costos reales y confirmar).
+- Objeción probable: "al que ya está dormido y nunca vinculó el chat, ¿cómo le llegan?". Respuesta: a los nuevos se los vincula al abrir la cuenta (se previene el bache); a los ya dormidos, IOL abre la conversación con una plantilla de WhatsApp aprobada por Meta. Esto último es roadmap: no mostrarlo como hecho.
+
 **1:05 · DEMO EN VIVO (90 s)** · celular proyectado
 1. ⏩ → llega un Telegram: plata parada → `Explicame más` → `Simular` (validate con costos reales) → `Hacerlo` (link de confirmación de IOL).
 2. ⏩ → caída del 9% → mensaje antipánico con historia real.
