@@ -18,6 +18,7 @@ STATE_PATH = Path(os.environ.get("STATE_PATH", "state.json"))
 
 class State(BaseModel):
     chat_id: int | None = None
+    locked: bool = False  # chat fijado (demo): otro /start no se queda con el chat
     answers: dict[str, str] = Field(default_factory=dict)  # respuestas del onboarding
     profile: Profile = Field(default_factory=Profile)
     persona: str | None = None  # persona demo activa (None = cuenta real)

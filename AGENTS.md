@@ -385,6 +385,7 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 | 15:55 | El perfil mueve umbrales, tono, nivel y qué historia se muestra; **ya no** el orden de destinos ni las opciones | Lo mismo |
 
 | 16:25 | Aviso de usuario inactivo: 30 días sin operar para quien venía operando seguido (3+ operaciones en 6 meses) | Es el "bache" del norte del producto; al holder no le avisa |
+| 17:00 | El panel puede **fijar el chat** conectado; los botones de un chat que no es el conectado no hacen nada | Los jurados prueban el bot antes de la demo: sin esto, otro `/start` se quedaba con el chat y un toque en un botón viejo llegaba al celular de la demo |
 
 ## 13. Estado actual (14:50)
 

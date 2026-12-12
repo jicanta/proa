@@ -271,3 +271,24 @@ def test_escenario_inactivo_distingue_al_que_operaba_seguido(bot):
     assert "que no operás" in bot.tg.last[0]
     bot.set_persona("sofi")  # compró una vez y no tocó más
     assert "no es un bache" in bot.run_scenario("inactivo")
+
+
+
+def test_botones_de_otro_chat_no_hacen_nada(bot):
+    onboard(bot)
+    perfil, enviados = bot.state.profile.model_copy(deep=True), len(bot.tg.sent)
+    for data in ("pf:arriesgado", "ob:ante_caida_20:vendo", "ev:x:simular"):
+        bot.handle({"callback_query": {"id": "x", "data": data, "message": {"chat": {"id": 99}}}})
+    assert bot.state.profile == perfil and bot.state.answers["ante_caida_20"] == "espero"
+    assert len(bot.tg.sent) == enviados and bot.state.chat_id == 7
+
+
+def test_chat_fijado_no_se_pierde_con_otro_start(bot):
+    onboard(bot)
+    bot.state.locked = True
+    bot.handle({"message": {"text": "/start", "chat": {"id": 99}}})
+    assert bot.state.chat_id == 7 and "demo en vivo" in bot.tg.last[0]
+    assert bot.state.answers.get("horizonte") == "largo"  # no reinició el onboarding del chat conectado
+    bot.state.locked = False
+    bot.handle({"message": {"text": "/start", "chat": {"id": 99}}})
+    assert bot.state.chat_id == 99

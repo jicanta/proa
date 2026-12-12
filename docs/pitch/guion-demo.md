@@ -6,10 +6,11 @@ La idea es que el jurado vea las dos caras a la vez: lo que recibe el usuario y 
 
 ## Antes de subir
 
-1. En Telegram: `/start` → "Acepto y empiezo" → las 4 preguntas → "Sí, soy así".
-2. En el panel: **Reiniciar la demo** y dejar elegido **Cuenta real del simulador**.
-3. Revisar las etiquetas de arriba: API de IOL, MCP de IOL · 42 tools, Claude y chat conectado, todas en verde.
-4. Celular con brillo alto, sin notificaciones de otras apps.
+1. En Telegram, desde el celular de la demo: `/start` → "Acepto y empiezo" → las 4 preguntas → "Sí, soy así". Ese celular pasa a ser el chat conectado, aunque antes lo haya usado un jurado.
+2. En el panel: **🔒 Fijar o liberar el chat**, hasta que la etiqueta de arriba diga "chat fijado 🔒". Desde ahí ningún otro celular se queda con el chat ni mueve nada, y el celular de la demo puede mandar `/start` de nuevo sin problema.
+3. En el panel: **Reiniciar la demo** y dejar elegido **Cuenta real del simulador**.
+4. Revisar las etiquetas de arriba: API de IOL, MCP de IOL · 42 tools, Claude y chat conectado, todas en verde.
+5. Celular con brillo alto, sin notificaciones de otras apps.
 
 ## El recorrido
 
@@ -41,4 +42,4 @@ La idea es que el jurado vea las dos caras a la vez: lo que recibe el usuario y 
 - En los pasos 3 y 6 podés tocar **Cancelar** en lugar de Confirmar, para no mover la cuenta en cada ensayo. En la demo de verdad, confirmá.
 - Si creás un stop loss con **Proteger**, queda activo en la cuenta del simulador.
 - No mandes `/start` durante la demo: reinicia el onboarding.
-- Si el jurado quiere probarlo, que use otro celular después de la presentación: el bot atiende al último que mandó `/start`.
+- Al terminar, tocá de nuevo **🔒 Fijar o liberar el chat** para que el jurado pueda seguir probando: sin fijar, el bot atiende al último que mandó `/start`.

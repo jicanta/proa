@@ -299,6 +299,9 @@ class Bot:
         chat_id = msg["chat"]["id"]
         trace.add("usuario", "Escribió", text[:70])
         if text.startswith("/start"):
+            if st.locked and st.chat_id not in (None, chat_id):  # chat fijado desde el panel: nadie más lo toma
+                self.tg.send(chat_id, "Proa está en una demo en vivo en este momento. Probá de nuevo en un rato 🙌")
+                return
             st.chat_id = chat_id
             st.answers, st.persona = {}, None
             self.say("Hola, soy Proa 👋\n\nMiro tu cuenta de IOL y te escribo yo cuando pasa algo que importa: "
@@ -347,10 +350,12 @@ class Bot:
 
     def _on_callback(self, cq: dict[str, Any]) -> None:
         st = self.state
-        trace.add("usuario", "Tocó un botón", cq.get("data", "").split(":")[-1].replace("_", " "))
         self.tg.answer(cq["id"])
         if st.chat_id is None:
             st.chat_id = cq["message"]["chat"]["id"]
+        if cq["message"]["chat"]["id"] != st.chat_id:
+            return  # un solo usuario: los botones de un chat que ya no está conectado no hacen nada
+        trace.add("usuario", "Tocó un botón", cq.get("data", "").split(":")[-1].replace("_", " "))
         kind, _, rest = cq.get("data", "").partition(":")
         parts = rest.split(":")
         if kind == "ob":

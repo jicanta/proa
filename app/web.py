@@ -158,7 +158,7 @@ __WARN__
 <div class="row"><form action="/scenario"><input type="hidden" name="name" value="suba"><button class="go">⏩ Suba fuerte</button></form></div>
 <div class="row"><form action="/scenario"><input type="hidden" name="name" value="inactivo"><button class="go">⏩ Pasa un mes sin operar</button></form></div>
 <div class="row"><form action="/scenario"><input type="hidden" name="name" value="calendario"><select name="item">__DATES__</select><button class="go">⏩ Fecha de calendario</button></form></div>
-<div class="row"><form action="/tick"><button>Revisar la cuenta ahora</button></form><form action="/reset"><button>Reiniciar la demo</button></form></div>
+<div class="row"><form action="/tick"><button>Revisar la cuenta ahora</button></form><form action="/reset"><button>Reiniciar la demo</button></form><form action="/lock"><button>🔒 Fijar o liberar el chat</button></form></div>
 <p class="mute">El panel no inventa eventos: mueve la fecha que ve Proa y corre las mismas reglas de siempre. Las caídas y las fechas son reales.</p></div>
 <div class="card"><h2>Perfil</h2><div class="arch" id="arch"></div><div id="dims"></div>
 <p class="mute">De 0 a 100. Sale 70% de lo que el usuario hace y 30% de lo que dice, y cambia con cada respuesta.</p></div>
@@ -230,7 +230,7 @@ def api_state(after: int = 0) -> dict[str, object]:
             {"ok": bool(checks.get("iol_api")), "text": "API de IOL"},
             {"ok": mcp > 0, "text": f"MCP de IOL · {mcp} tools" if mcp > 0 else "MCP de IOL sin autorizar"},
             {"ok": bool(checks.get("claude_key")), "text": "Claude"},
-            {"ok": st.chat_id is not None, "text": f"@{b.username} · chat conectado" if st.chat_id is not None else f"@{b.username} · falta /start"},
+            {"ok": st.chat_id is not None, "text": f"@{b.username} · chat {'fijado 🔒' if st.locked else 'conectado'}" if st.chat_id is not None else f"@{b.username} · falta /start"},
             {"ok": actions.trading_enabled(), "text": "ejecuta en el simulador" if actions.trading_enabled() else "solo avisa"},
             {"ok": True, "text": f"versión {os.environ.get('PROA_VERSION', 'local')}"},
         ],
@@ -296,6 +296,21 @@ def reset() -> dict[str, str]:
     return _done("Demo reiniciada. El perfil y el chat de Telegram se conservan.")
 
 
+@app.post("/lock", dependencies=[Depends(guard)])
+def lock() -> dict[str, str]:
+    """Fija el chat conectado (para la demo): mientras esté fijado, otro /start no se queda con el chat."""
+    b = the_bot()
+    with b.lock:
+        st = b.state
+        if st.chat_id is None:
+            return _done("Falta darle /start al bot en Telegram: no hay chat para fijar.")
+        st.locked = not st.locked
+        st.audit("chat_fijado" if st.locked else "chat_liberado")
+        st.save()
+    return _done("Chat fijado 🔒: los avisos llegan solo al chat conectado ahora y otro /start no lo cambia."
+                 if st.locked else "Chat liberado: el próximo /start se queda con el chat.")
+
+
 @app.get("/health")
 def health() -> dict[str, object]:
     """Estado del servicio, versión deployada (la carga scripts/redeploy.sh) y autochequeo del arranque."""
@@ -303,7 +318,7 @@ def health() -> dict[str, object]:
     if bot is not None:
         st = bot.state
         estado = {"chat_conectado": st.chat_id is not None, "onboarding_completo": b_done(st.answers),
-                  "consentimiento": "consentimiento" in st.answers, "usuario": st.persona or "cuenta real",
+                  "consentimiento": "consentimiento" in st.answers, "chat_fijado": st.locked, "usuario": st.persona or "cuenta real",
                   "entradas_en_registro": len(st.log)}
     return {"status": "ok", "version": os.environ.get("PROA_VERSION", "desconocida"), "arranque": STARTED,
             "checks": checks, "estado": estado}
