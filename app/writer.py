@@ -298,7 +298,7 @@ def polish(template: str, profile: Profile, allowed_symbols: set[str]) -> str:
     perfil = (f"Perfil: {profile.archetype}. Conocimiento {profile.conocimiento:.1f} de 3. "
               f"Temperamento {profile.temperamento:.0f} de 100 (0 = nervioso, 100 = aguanta todo).")
     try:
-        client = anthropic.Anthropic()
+        client = anthropic.Anthropic(timeout=25.0, max_retries=1)  # si Claude tarda, va la plantilla
         response = client.beta.messages.create(
             model=MODEL,
             max_tokens=8000,
@@ -371,7 +371,7 @@ def chat(context: str, profile: Profile, history: list[dict[str, str]], question
     used: list[str] = []
     text = ""
     try:
-        client = anthropic.Anthropic()
+        client = anthropic.Anthropic(timeout=45.0, max_retries=1)
         for _ in range(4):  # si el turno se pausa por herramientas del servidor, se retoma
             response = client.beta.messages.create(
                 model=MODEL, max_tokens=8000, betas=betas, fallbacks="default",

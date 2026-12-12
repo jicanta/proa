@@ -278,7 +278,11 @@ class Bot:
                 self.say("No pude hablar con IOL en este momento. Probá de nuevo en un rato.")
             except Exception:  # un update roto no puede tirar el bot
                 log.exception("Error manejando un update")
-            self.state.save()
+                self.say("Algo falló de mi lado con ese paso. Probá de nuevo.")
+            try:
+                self.state.save()
+            except OSError:
+                log.exception("No se pudo guardar el estado")
 
     def _on_message(self, msg: dict[str, Any]) -> None:
         st, text = self.state, msg["text"].strip()
@@ -611,6 +615,9 @@ class Bot:
             except TelegramError as e:
                 log.warning("Telegram: %s", e)
                 time.sleep(3)
+            except Exception:  # noqa: BLE001  (pase lo que pase, el bot sigue escuchando)
+                log.exception("Error inesperado en el loop de Telegram")
+                time.sleep(1)
 
     def tick_forever(self, every: int = 300) -> None:
         """Loop proactivo: solo con la cuenta real (con una persona demo, los avisos los dispara el panel)."""
@@ -619,5 +626,5 @@ class Bot:
             if self.state.persona is None and not quiet_hours():  # lo de la noche espera a la mañana
                 try:
                     self.tick()
-                except (IOLError, TelegramError) as e:
-                    log.warning("tick: %s", e)
+                except Exception as e:  # noqa: BLE001  (el loop proactivo tampoco puede morir)
+                    log.warning("tick: %s: %s", type(e).__name__, str(e)[:200])

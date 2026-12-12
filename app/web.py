@@ -256,6 +256,9 @@ def set_persona(persona: Annotated[str, Form()]) -> dict[str, str]:
         return _done(the_bot().set_persona(None if persona == "real" else persona))
     except IOLError as e:
         return _done(f"IOL no responde: {e}")
+    except Exception as e:  # noqa: BLE001  (el panel informa el error en vez de quedarse mudo)
+        log.exception("Error en el panel")
+        return _done(f"Algo falló: {type(e).__name__}. Probá de nuevo.")
 
 
 @app.post("/scenario", dependencies=[Depends(guard)])
@@ -265,6 +268,9 @@ def scenario(name: Annotated[str, Form()], day: Annotated[str | None, Form()] = 
         return _done(the_bot().run_scenario(name, date.fromisoformat(day) if day else None, item))
     except IOLError as e:
         return _done(f"IOL no responde: {e}")
+    except Exception as e:  # noqa: BLE001  (el panel informa el error en vez de quedarse mudo)
+        log.exception("Error en el panel")
+        return _done(f"Algo falló: {type(e).__name__}. Probá de nuevo.")
 
 
 @app.post("/tick", dependencies=[Depends(guard)])
