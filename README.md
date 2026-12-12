@@ -6,6 +6,14 @@ Los asistentes de inversión son **reactivos**: esperan a que preguntes. Pero el
 
 **Proa es proactivo.** Mira tu cuenta de IOL, detecta lo que importa y te escribe por Telegram con tus números, a tu nivel y con opciones que podés ejecutar con un toque. Su objetivo es **reducir los baches de inactividad**.
 
+## Está online
+
+- **Bot:** [@Varela32bot](https://t.me/Varela32bot) en Telegram. Mandale `/start`.
+- **Panel de operador:** https://proa-production-62377e06.up.railway.app (pide usuario `proa` y la contraseña del equipo).
+- **Estado del servicio:** https://proa-production-62377e06.up.railway.app/health
+
+Corre en Railway, contra la cuenta del equipo en el simulador de IOL.
+
 ## Qué hace
 
 | Aviso | Cuándo dispara | Qué te ofrece |

@@ -407,7 +407,7 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 - La cuenta del simulador quedó con 108 GOOGL, 103 AL30, dos cauciones que vencen el 13/12 y sin stop loss activos.
 
 **Pendiente**
-- [ ] Deploy (lo hace un compañero siguiendo `DEPLOY.md`) y pegar la URL en el README.
+- [x] Deploy en Railway: https://proa-production-62377e06.up.railway.app (verificado 15:08: `/health` responde y el panel pide contraseña). **No correr Proa en local con el token de @Varela32bot mientras el deploy esté arriba.**
 - [ ] Probar a mano los flujos en Telegram contra el deploy.
 - [ ] Video de respaldo y ensayo del pitch.
 - [ ] No construido (roadmap): avisos por inactividad y calendario, concentración, dólares por origen, WhatsApp.
