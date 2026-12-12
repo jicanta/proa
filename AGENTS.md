@@ -2,7 +2,40 @@
 
 > Fuente de verdad para cualquier agente de código (Claude Code, Codex, Cursor, etc.) y para el equipo.
 > `CLAUDE.md` importa este archivo. Si cambia una decisión, **se actualiza acá primero**.
-> Última actualización: 2026-12-12 14:50 (construido y verificado de punta a punta; ver §13).
+> Última actualización: 2026-12-12 17:10 (entregado). **Empezá por §0**; el estado final está en §13.
+
+## 0. Empezá por acá (personas y agentes)
+
+**Qué es.** Proa es un agente proactivo sobre IOL: mira la cuenta, detecta con reglas en código y le escribe primero al usuario por Telegram, con opciones que se confirman con un toque. `README.md` explica cómo probarlo; este archivo es la especificación y la bitácora del día.
+
+**Verificarlo sin credenciales ni red (1 minuto):**
+
+```bash
+uv sync                                   # sin uv: pip install uv
+uv run pytest                             # 62 tests
+uv run python scripts/demo_offline.py     # el bot de verdad con IOL y Telegram simulados: imprime cada aviso con sus botones
+```
+
+**Verificar el deploy sin efectos secundarios:**
+
+- `GET https://proa-production-62377e06.up.railway.app/health` (público): versión deployada y autochequeo (API de IOL, cantidad de tools del MCP, bot, key de Claude, ejecución en simulador, volumen).
+- `GET /` y `GET /api/state`, con usuario `proa` y la contraseña que figura en el `README.md`: panel, perfil y traza en vivo. Son de solo lectura.
+- ⚠️ Los `POST` del panel (`/scenario`, `/persona`, `/tick`, `/reset`, `/lock`) **mandan mensajes reales de Telegram al chat conectado o cambian el estado de la demo**. Son para una persona con el chat abierto: un agente no debería llamarlos por su cuenta.
+
+**Dónde mirar cada criterio de evaluación (§1):**
+
+| Criterio | Dónde está |
+|---|---|
+| Uso de las tools de IOL | **MCP**: `app/iol_mcp.py` (OAuth, renovación del token, listas `MARKET_TOOLS` y `ACCOUNT_TOOLS`) · `app/writer.py`, función `chat` (Claude elige y llama las tools de lectura con el conector MCP) · `app/bot.py` (`create_stop_loss_or_take_profit` al confirmar "Proteger") · `app/calendar_events.py` (`get_next_corporate_events`). **API REST**: `app/iol_rest.py`, `app/iol_client.py` y `app/actions.py` (estimar y ejecutar) |
+| Que funcione y sea simple | `uv run pytest` · `scripts/demo_offline.py` · `scripts/e2e_live.py` (contra IOL, Claude y el MCP reales; necesita credenciales) · un solo proceso (`Dockerfile`) |
+| Deployado | `/health` · `DEPLOY.md` |
+| Problema real e idea nueva | `README.md` · `docs/ideas/idea-principal.md` · `docs/research/` |
+
+**Qué está construido** (detalle en §13): avisos de plata parada, caída (antipánico), suba (anti-euforia), calendario y usuario inactivo · perfil con 5 dimensiones y arquetipo · redactor con Claude, validado en código · chat con las tools de lectura del MCP · ejecución en el simulador con confirmación (caución, compra y venta por REST; stop loss por MCP) · panel web.
+
+**No construido (roadmap):** concentración · dólares por origen · bache relativo al ritmo de cada usuario · noticias con búsqueda web · recompra · resumen semanal · fondos comunes como destino · WhatsApp.
+
+**Cómo leer el resto.** Las secciones 1 a 12 son la especificación y el plan tal como se escribieron durante el día: describen también lo que quedó como roadmap y decisiones que después cambiaron. Si algo de esas secciones contradice al `README.md`, al registro de decisiones (§10 y las filas con hora que siguen a §11 y §12) o a §13, valen estos últimos.
 
 ## 1. Contexto
 
@@ -17,7 +50,7 @@
 
 ## 2. Producto
 
-**Estado: en definición.** Lo marcado ✅ está decidido; lo marcado ❓ se resuelve en el ping-pong (sección 9).
+**Estado: entregado.** Esta sección es la especificación de producto tal como se definió; qué se construyó está en §0 y §13. Lo marcado ✅ se decidió; lo marcado ❓ quedó abierto.
 
 | | Tema | Valor |
 |---|---|---|
@@ -211,7 +244,7 @@ Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirl
 
 ## 4. Guardrails (seguridad y compliance)
 
-- El MCP se vincula en modo **"Confirmar operaciones"** o **"Solo lectura"**. Nunca "Automático".
+- El MCP se vincula en modo **"Confirmar operaciones"** o **"Solo lectura"**. Nunca "Automático". *(Excepción de la hackathon: contra el simulador se vinculó en modo Automático, porque la cuenta no tiene dinero real y la confirmación la exige el código de Proa: estimar → resumen → "✅ Confirmar". Con dinero real corresponde "Confirmar operaciones".)*
 - Siempre `validate_*` antes de cualquier `place_*`, mostrando costos.
 - **Prohibido para el agente y para cualquier código del repo**: ejecutar `accept_ddjj`.
 - **Operaciones durante el desarrollo**: solo contra el **simulador** (MCP o API con la cuenta del equipo). **Nunca** por la web de IOL ni con una cuenta personal fuera del simulador. Antes de mandar la primera orden real al simulador, verificar que el token o las credenciales corresponden a la cuenta dada de alta.
@@ -388,7 +421,7 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 | 17:00 | El panel puede **fijar el chat** conectado; los botones de un chat que no es el conectado no hacen nada | Los jurados prueban el bot antes de la demo: sin esto, otro `/start` se quedaba con el chat y un toque en un botón viejo llegaba al celular de la demo |
 | 17:05 | Repo público y contraseña del panel en el README (decisión del equipo; es la única credencial que se publica) | Los jurados lo prueban solos antes de decidir quién presenta. El panel dispara escenarios pero no puede operar: las operaciones se confirman desde el chat conectado |
 
-## 13. Estado actual (14:50)
+## 13. Estado (construido a las 14:50; actualizado a las 17:10)
 
 **Construido y verificado contra el simulador**
 - Snapshot real de la cuenta (`app/iol_client.py`): saldos, posiciones, movimientos, órdenes, historial de 3 años, tasa de caución, dólar MEP.
@@ -412,7 +445,7 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 - MCP: el token dura 15 minutos y se renueva con refresh token; `term` va en minúscula (`t1`); el precio de un stop loss tiene que ser múltiplo de $0,05; esta cuenta solo admite stop loss por precio, vendido a mercado.
 
 **Verificación (14:50)**
-- `uv run pytest`: 40 tests.
+- `uv run pytest`: 62 tests a las 17:10 (eran 40 a las 14:50).
 - `scripts/e2e_live.py`: 22 de 22 verificaciones contra IOL, Claude y el MCP reales. En la corrida completa se ejecutaron en el simulador una caución de $2.258.379, un stop loss por MCP (borrado después) y una rotación (venta de 11 GOOGL, compra de 103 nominales de AL30).
 - La cuenta del simulador quedó con 108 GOOGL, 103 AL30, dos cauciones que vencen el 13/12 y sin stop loss activos.
 
@@ -422,6 +455,6 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 - La autorización del MCP de IOL vive **solo en el deploy** (IOL rota el refresh token en cada renovación). Para usar el MCP en local hace falta otro login con `scripts/mcp_login.py`.
 - [ ] Probar a mano los flujos en Telegram contra el deploy.
 - [ ] Video de respaldo y ensayo del pitch.
-- [ ] No construido (roadmap): avisos por inactividad (bache), concentración, dólares por origen, WhatsApp.
+- [ ] No construido (roadmap): concentración, dólares por origen, bache relativo al ritmo de cada usuario, WhatsApp. El aviso de usuario inactivo sí se construyó (16:25).
 
 **Cómo correr**: ver `README.md`. En local: `PROA_TRADING=simulador uv run uvicorn app.web:app --port 8000 --reload`.

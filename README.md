@@ -64,6 +64,17 @@ Otras cosas para probar:
 - Los botones del panel funcionan a cualquier hora. El loop automático (revisa la cuenta cada 5 minutos) respeta el silencio de 21 a 9.
 - Las operaciones que confirmes quedan en la cuenta del simulador del equipo.
 
+## Guía rápida para evaluar
+
+| Criterio | Dónde mirarlo |
+|---|---|
+| Problema real e idea nueva | El comienzo de este README · [docs/ideas/idea-principal.md](docs/ideas/idea-principal.md) · [docs/research/](docs/research/) |
+| Uso de las tools de IOL | [Cómo usa IOL](#cómo-usa-iol): servidor MCP (`app/iol_mcp.py`, el chat en `app/writer.py`, el stop loss en `app/bot.py`) y API REST (`app/iol_rest.py`, `app/actions.py`) |
+| Que funcione y sea simple | [El recorrido](#2-el-recorrido) sobre el deploy · sin credenciales: `uv run pytest` y `uv run python scripts/demo_offline.py` |
+| Deployado | [`/health`](https://proa-production-62377e06.up.railway.app/health) muestra la versión y el autochequeo · [DEPLOY.md](DEPLOY.md) |
+
+Si evaluás con un agente de código: [AGENTS.md](AGENTS.md) empieza con qué correr, dónde está cada cosa y qué llamadas del panel tienen efectos (mandan mensajes reales).
+
 ## Qué hace
 
 | Aviso | Cuándo dispara | Qué te ofrece |
@@ -121,15 +132,18 @@ Endpoints REST:
 
 ## Correrlo en tu máquina
 
-### Sin ninguna credencial: los tests
+### Sin ninguna credencial ni red
 
 ```bash
 git clone https://github.com/jicanta/proa.git && cd proa
-uv sync
-uv run pytest        # 62 tests, sin red: watchers, perfil, redactor, validación y flujos del bot
+uv sync                                  # sin uv: pip install uv
+uv run pytest                            # 62 tests: watchers, perfil, redactor, validación y flujos del bot
+uv run python scripts/demo_offline.py    # el recorrido completo, impreso en la terminal
 ```
 
 Solo necesitás [uv](https://docs.astral.sh/uv/) (instala Python 3.12 por su cuenta).
+
+`demo_offline.py` corre el bot de verdad (mismas reglas, perfil y flujos) con IOL y Telegram simulados en memoria, y muestra lo que vería el usuario: el onboarding, cada aviso con sus botones, una caución confirmada y la misma caída contada distinto a Sofi y a Tomi. Los datos son de una cuenta ficticia de prueba y los textos son las plantillas, sin la redacción de Claude.
 
 ### Con tu propia cuenta
 
@@ -203,7 +217,7 @@ app/
   web.py           panel en vivo (controles, perfil, impacto y actividad) y arranque
   trace.py         traza de lo que hace Proa por dentro, para el panel
 tests/             62 tests
-scripts/           prueba de punta a punta (e2e_live.py), pruebas de conexión con IOL y preparación de la cuenta
+scripts/           recorrido sin credenciales (demo_offline.py), prueba de punta a punta (e2e_live.py), pruebas de conexión con IOL
 docs/              investigación, bases del evento y pitch
 AGENTS.md          especificación completa y registro de decisiones
 ```
