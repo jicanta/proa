@@ -21,12 +21,13 @@ Corre en Railway, contra la cuenta del equipo en el simulador de IOL.
 | 💸 **Plata parada** | Saldo sin invertir mayor a `max(2% de la cuenta, $15.000)` durante 3 días hábiles | Compara contra la inflación y contra lo que pagan hoy los fondos de dinero de Mercado Pago, Ualá, Balanz y Cocos · simular una caución con costos reales · colocarla · "Ahora no" con motivo |
 | 📉 **Antipánico** | Una posición cae fuerte en 1 a 5 días. El umbral depende de tu temperamento (−5% si sos nervioso, −15% si aguantás) y de la volatilidad del activo | Mantener · proteger con un stop loss real · comprar más · vender una parte |
 | 📅 **Calendario** | En los días previos a una fecha que importa: aguinaldo (30/6 y 18/12), cierre de trimestre, elecciones, resultados de una empresa que tenés (fecha estimada de Nasdaq) o un cobro de dividendos o bonos (MCP de IOL) | Según la fecha: simular y colocar una caución · proteger con un stop loss · no hacer nada |
-| 🚀 **Anti-euforia** | Una posición gana 15% o más desde tu compra | Asegurar la ganancia · rotar una parte a 2 o 3 destinos elegidos para tu cartera · pasar a efectivo |
+| 🚀 **Anti-euforia** | Una posición gana 15% o más desde tu compra | Asegurar la ganancia con un stop loss · rotar una parte (lista general de categorías, con activos de ejemplo) · pasar a efectivo |
 
 Además:
 
 - **Perfil que se calcula solo.** Cinco dimensiones (riesgo, temperamento, conocimiento, liquidez, rotación) salen del onboarding y, sobre todo, de tu historial: lo que hacés pesa 70% y lo que decís, 30%. Se resumen en un arquetipo visible y corregible (💎 Holder de acero, ⚡ Trader inquieto, 🐢 Ahorrista cauto, 🎯 Estratega, 🧭 Explorador) y cambian con cada respuesta.
-- **El mismo evento, distinto mensaje.** Ante la misma caída, al holder Proa le ofrece mantener o comprar más; al nervioso, vigilar un piso o vender una parte.
+- **El mismo evento, distinto mensaje.** El perfil cambia cuándo te avisa (al nervioso, una caída de 5%; al que aguanta, recién una de 15%), el tono y qué parte de tu historia te recuerda. Las opciones son las mismas para todos.
+- **Informa, no recomienda.** La CNV define el asesoramiento como una recomendación personalizada. Por eso Proa no elige activos según tu perfil: las listas son generales, con activos solo de ejemplo. El detalle y las fuentes están en [docs/research/cumplimiento.md](docs/research/cumplimiento.md).
 - **"Explicame más".** Un chat con Claude que conoce tu cuenta y **consulta en vivo las tools del MCP de IOL** (cotizaciones, tasas, fondos, curvas, eventos corporativos). Solo tiene habilitadas las de lectura.
 - **Glosario vivo.** Cada aviso enseña un concepto la primera vez y no lo repite.
 
@@ -45,6 +46,7 @@ Tres decisiones de diseño:
 1. **El código detecta y calcula; Claude redacta.** Los watchers son reglas determinísticas con tests. Claude no decide cuándo escribirte ni calcula ningún número.
 2. **Cada texto de Claude se valida antes de enviarse.** Si aparece un número que no está en los datos, un activo fuera del universo curado, lenguaje de recomendación ("te conviene", "deberías", "lo mejor es") o falta el aviso legal, el mensaje se descarta y se envía la plantilla (`app/writer.py`, función `validate`).
 3. **Nada se ejecuta sin confirmación.** Toda operación pasa por estimar costos → mostrar el resumen → "✅ Confirmar".
+4. **Consentimiento al empezar.** Antes del onboarding, Proa muestra qué es, qué no es y con qué servicios de terceros procesa los datos, y registra la aceptación.
 
 ### Cómo usa IOL
 
@@ -76,11 +78,11 @@ uv sync
 uv run uvicorn app.web:app --port 8000
 ```
 
-1. En Telegram, abrí tu bot y mandale `/start`. Respondé las 4 preguntas.
+1. En Telegram, abrí tu bot y mandale `/start`. Aceptá el aviso inicial y respondé las 4 preguntas.
 2. Abrí el panel de operador en http://localhost:8000.
 3. En el panel:
    - **"⏩ Pasan 5 días con la plata quieta"** → llega el aviso de plata parada. Probá *Simular* y *Hacerlo*.
-   - Elegí **Sofi 💎** o **Tomi ⚡** y tocá **"⏩ Caída real de GOOGL"** → cada uno recibe opciones distintas.
+   - Elegí **Sofi 💎** o **Tomi ⚡** y tocá **"⏩ Caída real de GOOGL"** → cada uno recibe un mensaje distinto, con las mismas opciones.
    - Con **Sofi 💎**, tocá **"⏩ Suba fuerte"** → *Rotar una parte* vende GOOGL y compra el destino elegido.
 4. Escribile cualquier pregunta al bot ("¿qué es una caución?").
 

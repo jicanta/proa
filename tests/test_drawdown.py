@@ -24,8 +24,8 @@ def test_holder_si_recibe_aviso_por_caida_de_18():
     assert events[0].actions[0].id == "mantener"
 
 
-def test_acciones_cambian_segun_temperamento():
+def test_las_opciones_son_las_mismas_para_cualquier_perfil():
+    """El perfil cambia cuándo se avisa, no qué se ofrece (no es una recomendación personalizada)."""
     nervioso = [a.id for a in drawdown.check(snap_con_caida(-0.2), Profile(temperamento=10))[0].actions]
     holder = [a.id for a in drawdown.check(snap_con_caida(-0.2), Profile(temperamento=95))[0].actions]
-    assert "vender_parte" in nervioso and "vender_parte" not in holder
-    assert "comprar_mas" in holder
+    assert nervioso == holder == ["mantener", "proteger", "comprar_mas", "vender_parte", "explicar", "ahora_no"]

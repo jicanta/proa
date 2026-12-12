@@ -90,6 +90,10 @@ def the_bot() -> Bot:
     return bot
 
 
+def b_done(answers: dict) -> bool:
+    return all(k in answers for k in ("horizonte", "ante_caida_20", "conocimiento", "efectivo"))
+
+
 def _bar(label: str, value: float) -> str:
     """Todas las dimensiones se muestran de 0 a 100."""
     width = max(0, min(100, value))
@@ -231,7 +235,7 @@ def health() -> dict[str, object]:
     estado: dict[str, object] = {}
     if bot is not None:
         st = bot.state
-        estado = {"chat_conectado": st.chat_id is not None, "onboarding_completo": len(st.answers) >= 4,
+        estado = {"chat_conectado": st.chat_id is not None, "onboarding_completo": b_done(st.answers), "consentimiento": "consentimiento" in st.answers,
                   "usuario": st.persona or "cuenta real", "entradas_en_registro": len(st.log)}
     return {"status": "ok", "version": os.environ.get("PROA_VERSION", "desconocida"), "arranque": STARTED,
             "checks": checks, "estado": estado}

@@ -21,7 +21,7 @@ from app.universe import CATEGORY_LABEL
 
 log = logging.getLogger("proa.writer")
 MODEL = os.environ.get("PROA_MODEL", "claude-opus-5-5")
-DISCLAIMER = "Info educativa, no es asesoramiento."
+DISCLAIMER = "Info educativa: no es asesoramiento ni una recomendación. La decisión es tuya."
 
 # Glosario vivo: cada concepto en versión simple (nivel bajo) y técnica (nivel alto).
 CONCEPTS = {
@@ -33,7 +33,8 @@ CONCEPTS = {
     ),
     "volatilidad": (
         "📘 Volatilidad: es cuánto sube y baja un precio. Una acción puede caer fuerte en una semana sin "
-        "que la empresa haya cambiado. Perdés plata de verdad solo si vendés.",
+        "que la empresa haya cambiado. Mientras no vendas, la pérdida no está realizada: el precio puede "
+        "recuperarse o seguir bajando.",
         "📘 Volatilidad: dispersión de los retornos. Una caída dentro del rango histórico del activo no "
         "dice nada nuevo sobre su valor.",
     ),
@@ -77,24 +78,21 @@ def _plata_parada(f: dict) -> str:
                 f"Con una inflación de {fmt.pct(f['inflacion_mensual'])} mensual, esa plata pierde unos "
                 f"{perdida} de poder de compra por mes.")
     lines = [head]
-    refs = f.get("referencias", [])
+    opciones, refs = f.get("opciones", [])[:1], f.get("referencias", [])
+    tasas = [f"{o['label']} en IOL {fmt.pct(o['tna'])}" for o in opciones]
     if refs:
-        lista = " · ".join(f"{r['entidad']} {fmt.pct(r['tna'])}" for r in refs)
-        lines.append(f"Hoy ese saldo acá rinde 0%. Como referencia, los fondos de dinero de otras cuentas pagan "
-                     f"por año: {lista} (rendimiento del último día, datos de CAFCI).")
-    for o in f.get("opciones", [])[:2]:
+        tasas.append("fondos de dinero de otras cuentas: " + " · ".join(f"{r['entidad']} {fmt.pct(r['tna'])}" for r in refs)
+                     + " (rendimiento del último día, datos de CAFCI)")
+    if tasas:
+        lines.append("Tasas de referencia de hoy, por año: " + " · ".join(tasas) + ". Cambian todos los días."
+                     + (" No son productos iguales: la caución tiene plazo y un mínimo de $100.000; los fondos se "
+                        "rescatan en el momento y su rendimiento varía." if refs and opciones else ""))
+    for o in opciones:
         gana = o["ganancia_mensual"]
         cubre = gana / f["perdida_mensual"] if f["perdida_mensual"] else 0
-        verdict = ("le gana a la inflación" if cubre >= 1
-                   else f"no le gana a la inflación, pero recupera el {fmt.pct(cubre, 0)} de lo que hoy perdés")
-        versus = ""
-        if refs:
-            best = max(r["tna"] for r in refs)
-            versus = (" Es más que cualquiera de esas cuentas." if o["tna"] > best + 0.001
-                      else " Es parecido a esas cuentas." if o["tna"] >= best - 0.005
-                      else " Es menos que la mejor de esas cuentas.")
-        lines.append(f"{o['label']} en IOL: hoy paga {fmt.pct(o['tna'])} anual.{versus} Serían unos {fmt.money(gana)} "
-                     f"por mes: {verdict}.")
+        verdict = ("más que la inflación" if cubre >= 1
+                   else f"menos que la inflación, pero el {fmt.pct(cubre, 0)} de lo que hoy pierde")
+        lines.append(f"Si la tasa de la caución no cambiara, ese saldo rendiría unos {fmt.money(gana)} por mes: {verdict}.")
     return "\n\n".join(lines)
 
 
@@ -114,10 +112,10 @@ def _antipanico(f: dict, profile: Profile) -> str:
         h = f["historia_propia"][-1]
         hizo = "vendiste" if h["vendio"] else "no vendiste"
         lines.append(f"Ya te pasó algo así: en la caída del {fmt.day(h['fecha'])} {hizo}.")
-    if profile.temperamento >= 60:
-        lines.append("Vos solés aguantar estas caídas: no hace falta hacer nada.")
-    elif profile.temperamento < 40:
-        lines.append("Sé que estas caídas te ponen nervioso. Antes de vender, mirá las opciones.")
+    if n or f.get("historia_propia"):
+        lines.append("Lo que pasó antes no anticipa lo que va a pasar.")
+    if profile.temperamento < 40:
+        lines.append("Sé que estas caídas ponen nervioso. Tomate un momento para mirar las opciones antes de decidir.")
     return "\n\n".join(lines)
 
 
@@ -135,7 +133,9 @@ def _anti_euforia(f: dict) -> str:
         ej = f" (por ejemplo {', '.join(d['examples'])})" if d["examples"] else ""
         dests.append(f"• {CATEGORY_LABEL.get(d['category'], d['category'])}{ej}. {d['reason']}")
     if dests:
-        lines.append("Si querés rotar una parte, según tu cartera y tu perfil estas opciones tienen sentido:\n" + "\n".join(dests))
+        lines.append("Si querés rotar una parte, estas son categorías generales que se suelen usar para diversificar. "
+                     "La lista es la misma para todos: no tiene en cuenta tu perfil, y los activos nombrados son solo "
+                     "ejemplos, no una recomendación.\n" + "\n".join(dests))
     return "\n\n".join(lines)
 
 
@@ -247,7 +247,8 @@ def _numbers(text: str) -> set[str]:
 # Lenguaje de recomendación: Proa informa y muestra opciones, no dice qué conviene hacer.
 BANNED = re.compile(
     r"\b(te conviene|les conviene|conviene que|lo que conviene|deber[ií]as|ten[eé]s que|te recomiendo|recomendamos|"
-    r"te sugiero|sugerimos|lo mejor es|la mejor opci[oó]n|sin duda|seguro que|garantizad[oa]|compr[aá] ya|vend[eé] ya)\b",
+    r"te sugiero|sugerimos|lo mejor es|la mejor opci[oó]n|sin duda|seguro que|garantizad[oa]|compr[aá] ya|vend[eé] ya|"
+    r"encajan? con tu perfil|ideal para vos|adecuad[oa]s? para tu perfil|seg[uú]n tu perfil)\b",
     re.IGNORECASE)
 
 
@@ -276,10 +277,11 @@ Reglas, sin excepción:
 - No agregues ni cambies ningún número, fecha, porcentaje ni nombre de activo: usá solo los del mensaje.
 - No recomiendes nada: describí opciones. No uses "te conviene", "deberías", "tenés que", "te recomiendo", "lo mejor es" ni imperativos como "comprá" o "vendé".
 - No prometas rendimientos.
-- Conservá los emojis iniciales, el bloque que empieza con 📘 si existe y la línea final "Info educativa, no es asesoramiento."
+- Conservá los emojis iniciales, el bloque que empieza con 📘 si existe y la línea final "Info educativa: no es asesoramiento ni una recomendación. La decisión es tuya."
 - Si el mensaje trae una línea "Tus opciones:", nombrá esas mismas opciones y ninguna otra: son los botones que va a ver.
-- Máximo 11 líneas. Texto plano, sin markdown.
-- Si el mensaje compara con otras cuentas (Mercado Pago, Ualá, Balanz, Cocos), conservá los nombres, las tasas y la aclaración de la fuente.
+- Máximo 12 líneas. Texto plano, sin markdown.
+- Si el mensaje compara con otras cuentas (Mercado Pago, Ualá, Balanz, Cocos), conservá los nombres, las tasas, la fuente y la aclaración de que no son productos iguales.
+- No digas que algo "encaja" o es "adecuado" para su perfil. Si el mensaje aclara que una lista es general o que los activos son solo ejemplos, conservá esa aclaración.
 
 Adaptá el tono al perfil:
 - Conocimiento bajo: frases simples, sin jerga. Conocimiento alto: más preciso y más corto.
@@ -326,7 +328,7 @@ Reglas, sin excepción:
 - Explicá y mostrá opciones con sus pros y contras. No recomiendes: no uses "te conviene", "deberías", "tenés que", "te recomiendo", "lo mejor es" ni imperativos como "comprá" o "vendé".
 - No prometas rendimientos.
 - Adaptá el nivel al perfil: con conocimiento bajo, sin jerga y con una comparación cotidiana.
-- Terminá con: "Info educativa, no es asesoramiento."
+- Terminá con: "Info educativa: no es asesoramiento ni una recomendación. La decisión es tuya."
 """
 
 

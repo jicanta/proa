@@ -381,6 +381,9 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 | 15:40 | Calendario construido: aguinaldo, trimestre, elecciones, resultados (Nasdaq) y cobros (MCP de IOL) | Fechas reales que dan un motivo para escribir; el aguinaldo del 18/12 cae en la semana de la demo |
 | 15:40 | Frases de recomendación prohibidas y validadas en código; "no hacer nada" siempre figura como opción | Proa informa y muestra opciones; no dice qué conviene |
 
+| 15:55 | **Proa informa, no recomienda**: listas generales (no por perfil), mismas opciones para todos, consentimiento inicial, frases de recomendación bloqueadas | RG CNV 1002/2024: asesoramiento = recomendación personalizada según las circunstancias del cliente. Ver `docs/research/cumplimiento.md` |
+| 15:55 | El perfil mueve umbrales, tono, nivel y qué historia se muestra; **ya no** el orden de destinos ni las opciones | Lo mismo |
+
 ## 13. Estado actual (14:50)
 
 **Construido y verificado contra el simulador**

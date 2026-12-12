@@ -12,7 +12,7 @@ def test_suba_de_18_con_mas_peso_dispara_y_sugiere_destinos():
     assert e.facts["ganancia_pct"] == 0.18
     assert e.facts["peso_hoy"] > e.facts["peso_al_comprar"]
     destinos = e.facts["destinos"]
-    assert 2 <= len(destinos) <= 3
+    assert [d["category"] for d in destinos] == ["etf_amplio", "renta_fija", "megacaps", "liquidez"]
     assert all("GOOGL" not in d["examples"] for d in destinos)
 
 
@@ -27,7 +27,9 @@ def test_etf_diversificado_no_dispara():
     assert rally.check(s, Profile()) == []
 
 
-def test_perfil_conservador_prioriza_renta_fija():
+def test_la_lista_de_destinos_es_la_misma_para_cualquier_perfil():
+    """Elegir activos según el perfil sería asesoramiento: la lista es general."""
     s = snap(positions=[pos("GOOGL", 10, 10_000, 11_800, AssetType.CEDEAR)])
-    destinos = rally.check(s, Profile(riesgo=20))[0].facts["destinos"]
-    assert destinos[0]["category"] == "renta_fija"
+    cauto = rally.check(s, Profile(riesgo=10))[0].facts["destinos"]
+    arriesgado = rally.check(s, Profile(riesgo=95))[0].facts["destinos"]
+    assert cauto == arriesgado

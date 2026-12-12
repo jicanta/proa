@@ -92,38 +92,25 @@ class Destination:
     reason: str
 
 
-def suggest_destinations(snap: Snapshot, profile: Profile, exclude: str, n: int = 3) -> list[Destination]:
-    """2-3 destinos para rotar, elegidos por huecos de la cartera y perfil (AGENTS.md §2.6)."""
-    held = {p.symbol for p in snap.positions}
-    weights = exposure(snap)
+# Categorías generales para diversificar, en un orden fijo e igual para todos. Cada una lleva una
+# característica o riesgo de la categoría (información), no un motivo para ese usuario.
+GENERAL_DESTINATIONS = [
+    ("etf_amplio", "Reparten la inversión entre cientos de empresas; igual pueden bajar si baja el mercado."),
+    ("renta_fija", "Pagan renta y suelen moverse menos que las acciones, aunque también pueden perder valor."),
+    ("megacaps", "Son otras empresas grandes; siguen siendo acciones individuales, con el riesgo de cada una."),
+]
 
-    def examples(cat: str, k: int = 2) -> list[str]:
-        return [i.symbol for i in UNIVERSE if i.category == cat and i.symbol not in held and i.symbol != exclude][:k]
 
-    # Orden de preferencia de categorías según el riesgo del perfil
-    if profile.riesgo < 40:
-        prefs = ["renta_fija", "etf_amplio", "argentina", "megacaps"]
-    elif profile.riesgo < 70:
-        prefs = ["etf_amplio", "renta_fija", "megacaps", "argentina"]
-    else:
-        prefs = ["etf_amplio", "megacaps", "argentina", "renta_fija"]
+def suggest_destinations(snap: Snapshot, profile: Profile, exclude: str, n: int = 4) -> list[Destination]:
+    """Lista GENERAL de categorías para rotar, con activos de ejemplo.
 
-    out: list[Destination] = []
-    huecos = [c for c in prefs if weights.get(c, 0) < 0.05 and examples(c)]
-    if huecos:
-        c = huecos[0]
-        out.append(Destination("hueco", c, examples(c), f"No tenés nada en {CATEGORY_SHORT[c]}: te diversifica."))
-
-    excluded_item = BY_SYMBOL.get(exclude)
-    if profile.riesgo >= 50 and excluded_item and excluded_item.sector:
-        same = [i.symbol for i in UNIVERSE if i.sector == excluded_item.sector and i.symbol not in held and i.symbol != exclude][:2]
-        if same:
-            out.append(Destination("mismo_sector", excluded_item.category, same, "Seguís en el mismo sector, pero repartido en más empresas."))
-
-    if not any(d.category == "renta_fija" for d in out) and examples("renta_fija"):
-        out.append(Destination("renta_fija", "renta_fija", examples("renta_fija"), "Guardás parte de la ganancia en algo que se mueve menos."))
-
-    out.append(Destination("efectivo", "liquidez", [], "Tomás la ganancia y la dejás rindiendo hasta decidir."))
+    No depende del perfil ni de la cartera: es la misma para cualquier usuario. Elegir activos según
+    las circunstancias de cada cliente es asesoramiento (RG CNV 1002/2024) y Proa no lo hace.
+    `snap` y `profile` se reciben solo por compatibilidad.
+    """
+    out = [Destination("general", cat, [i.symbol for i in UNIVERSE if i.category == cat and i.symbol != exclude][:2], reason)
+           for cat, reason in GENERAL_DESTINATIONS]
+    out.append(Destination("efectivo", "liquidez", [], "La plata queda disponible en tu cuenta mientras decidís."))
     return out[:n]
 
 

@@ -103,7 +103,9 @@ def onboard(bot):
 
 
 def test_onboarding_termina_en_el_perfil(bot):
-    assert "(1/4)" in bot.tg.last[0]
+    assert "No es asesoramiento ni una recomendación" in bot.tg.last[0] and "terceros" in bot.tg.last[0]
+    tap(bot, "ob:consentimiento:si")
+    assert "(1/4)" in bot.tg.last[0] and "consentimiento" in bot.state.answers
     onboard(bot)
     assert "Para mí sos" in bot.tg.last[0]
     tap(bot, "pf:ok")
@@ -148,17 +150,17 @@ def test_ahora_no_pregunta_el_motivo_y_silencia(bot):
     assert bot.state.snoozed["plata_parada:ARS"] > TODAY.isoformat()
 
 
-def test_la_misma_caida_da_opciones_distintas_a_cada_persona(bot):
+def test_la_misma_caida_cambia_el_mensaje_pero_no_las_opciones(bot):
     bot.set_persona("sofi")
     assert "Holder de acero" in bot.tg.last[0]
     assert bot.run_scenario("caida").startswith("Enviado")
-    sofi = {d.split(":")[2] for d in bot.tg.last[1]}
+    sofi_text, sofi = bot.tg.last[0], [d.split(":")[2] for d in bot.tg.last[1]]
     bot.set_persona("tomi")
     assert "Trader inquieto" in bot.tg.last[0]
     assert bot.run_scenario("caida").startswith("Enviado")
-    tomi = {d.split(":")[2] for d in bot.tg.last[1]}
-    assert "comprar_mas" in sofi and "vender_parte" not in sofi
-    assert "vender_parte" in tomi and "comprar_mas" not in tomi
+    tomi_text, tomi = bot.tg.last[0], [d.split(":")[2] for d in bot.tg.last[1]]
+    assert sofi == tomi == ["mantener", "proteger", "comprar_mas", "vender_parte", "explicar", "ahora_no"]
+    assert "ponen nervioso" in tomi_text and "ponen nervioso" not in sofi_text  # cambia el tono, no la oferta
 
 
 def test_vender_una_parte_vende_por_cantidad(bot):

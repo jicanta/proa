@@ -283,9 +283,15 @@ class Bot:
             st.chat_id = chat_id
             st.answers, st.persona = {}, None
             self.say("Hola, soy Proa 👋\n\nMiro tu cuenta de IOL y te escribo yo cuando pasa algo que importa: "
-                     "plata quieta, una caída, una suba. Te lo explico con tus números y vos decidís.\n\n"
-                     "Antes, 4 preguntas rápidas para conocerte.")
-            self._ask(0)
+                     "plata quieta, una caída, una suba, una fecha. Te lo cuento con tus números y vos decidís.\n\n"
+                     "Antes de empezar:\n"
+                     "• Te doy información y opciones generales. No es asesoramiento ni una recomendación de inversión "
+                     "(Ley 26.831 y normas de la CNV).\n"
+                     "• Puedo equivocarme. Ante una diferencia, vale lo que ves en tu cuenta de IOL.\n"
+                     "• Vos decidís y confirmás cada operación: nada se ejecuta solo.\n"
+                     "• Para funcionar, proceso datos de tu cuenta con servicios de terceros: Claude (de Anthropic, en "
+                     "EE.UU.) para redactar y Telegram para escribirte.",
+                     [[("Acepto y empiezo", "ob:consentimiento:si")]])
             return
         if st.chat_id != chat_id:
             return  # un solo usuario: la cuenta del equipo
@@ -350,7 +356,12 @@ class Bot:
 
     def _cb_onboarding(self, key: str, value: str) -> None:
         st = self.state
-        st.answers[key] = value
+        if key == "consentimiento":
+            st.answers[key] = datetime.now(timezone.utc).isoformat(timespec="seconds")  # queda registrado cuándo aceptó
+            st.audit("consentimiento", aceptado=True)
+            self.say("Gracias. Ahora, 4 preguntas rápidas para conocerte.")
+        else:
+            st.answers[key] = value
         step = next((i for i, (k, _, _) in enumerate(ONBOARDING) if k not in st.answers), None)
         if step is not None:
             self._ask(step)
@@ -395,8 +406,8 @@ class Bot:
         elif action == "simular":
             self._simulate_caucion(event, f["monto"])
         elif action == "hacer":
-            self.say(f"¿Cuánto querés poner a rendir de tus {fmt.money(f['monto'])}? Conviene dejar un colchón "
-                     "para lo que necesites pronto.",
+            self.say(f"¿Cuánto querés poner a rendir de tus {fmt.money(f['monto'])}? Antes de elegir, pensá cuánta "
+                     "plata podés necesitar pronto.",
                      [[("25%", f"am:{eid}:cau:25"), ("50%", f"am:{eid}:cau:50"), ("Todo", f"am:{eid}:cau:100")]])
         elif action == "mantener":
             st.profile.update("temperamento", 100)
@@ -421,7 +432,8 @@ class Bot:
             if not symbols:
                 self.say("No encontré un destino adecuado en el universo curado para tu cartera.")
                 return
-            self.say("¿A dónde querés rotar? Son ejemplos del universo curado para tu perfil, no una recomendación.",
+            self.say("¿A dónde querés rotar? Es una lista general de ejemplos, igual para todos: no tiene en cuenta tu "
+                     "perfil y no es una recomendación.",
                      rows([(f"{s} · {BY_SYMBOL[s].name}", f"ds:{eid}:{s}") for s in symbols], per_row=1))
 
     def _cb_not_now(self, event: Event, reason: str) -> None:

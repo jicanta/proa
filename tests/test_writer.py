@@ -43,9 +43,9 @@ def test_el_texto_nombra_las_mismas_opciones_que_los_botones():
     s = snap(ars=50_000, positions=[pos("GGAL", 100, 100, closes[-1])], history={"GGAL": bars(closes)})
     nervioso = render(drawdown.check(s, Profile(temperamento=10))[0], Profile(temperamento=10), seen=[])
     holder = render(drawdown.check(s, Profile(temperamento=95))[0], Profile(temperamento=95), seen=[])
-    assert "Tus opciones: mantener y no tocar nada · proteger con un stop loss" in nervioso
-    assert "vender una parte" in nervioso and "vender una parte" not in holder
-    assert "comprar más" in holder
+    opciones = "Tus opciones: mantener y no tocar nada · proteger con un stop loss (una venta automática si baja de un piso que elegís) · comprar más · vender una parte."
+    assert opciones in nervioso and opciones in holder  # mismas opciones para todos
+    assert "ponen nervioso" in nervioso and "ponen nervioso" not in holder  # cambia el tono, no la oferta
 
 
 def test_tasas_de_referencia_se_calculan_con_las_dos_ultimas_cuotapartes():
@@ -64,8 +64,8 @@ def test_plata_parada_compara_con_otras_cuentas():
     s = snap(ars=250_000, activities=[act(7, K.DEPOSITO, 250_000)])
     s.benchmarks = [RateQuote(id="ref:Mercado Pago", label="Mercado Pago", tna=0.195), RateQuote(id="ref:Cocos", label="Cocos", tna=0.185)]
     text = render(idle_cash.check(s, Profile())[0], Profile(), seen=[])
-    assert "Mercado Pago 19,5% · Cocos 18,5%" in text and "rinde 0%" in text
-    assert "Es más que cualquiera de esas cuentas." in text  # la caución de la fixture paga 30%
+    assert "fondos de dinero de otras cuentas: Mercado Pago 19,5% · Cocos 18,5%" in text
+    assert "No son productos iguales" in text and "más que cualquiera" not in text  # compara sin declarar un ganador
 
 
 def test_validacion_rechaza_lenguaje_de_recomendacion():

@@ -21,20 +21,16 @@ def threshold(profile: Profile, vol: float) -> float:
 
 
 def _actions(profile: Profile, has_cash: bool) -> list[Action]:
-    mantener = Action(id="mantener", label="Mantener")
-    proteger = Action(id="proteger", label="Proteger (stop loss)")
-    comprar = Action(id="comprar_mas", label="Comprar más")
-    vender = Action(id="vender_parte", label="Vender una parte")
-    if profile.temperamento >= 50:
-        picks = [mantener, comprar if has_cash else proteger, proteger]
-    else:
-        picks = [mantener, proteger, vender]
-    seen, out = set(), []
-    for a in picks:
-        if a.id not in seen:
-            seen.add(a.id)
-            out.append(a)
-    return out[:3] + [EXPLICAR, AHORA_NO]
+    """Las mismas opciones para cualquier usuario, en el mismo orden.
+
+    El perfil cambia cuándo se avisa y cómo se cuenta, no qué se ofrece: ajustar las opciones a cada
+    cliente las acercaría a una recomendación personalizada (RG CNV 1002/2024).
+    """
+    options = [Action(id="mantener", label="Mantener"), Action(id="proteger", label="Proteger (stop loss)")]
+    if has_cash:
+        options.append(Action(id="comprar_mas", label="Comprar más"))
+    options.append(Action(id="vender_parte", label="Vender una parte"))
+    return options + [EXPLICAR, AHORA_NO]
 
 
 def check(snap: Snapshot, profile: Profile, reserved_ars: float = 0.0) -> list[Event]:

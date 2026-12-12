@@ -97,7 +97,9 @@ t_start = time.time()
 
 # 1. Onboarding y perfil sobre la cuenta real
 say("/start")
-check("/start arranca el onboarding", "(1/4)" in tg.text)
+check("/start muestra el aviso legal y pide consentimiento", "No es asesoramiento ni una recomendación" in tg.text and "terceros" in tg.text)
+tap("ob:consentimiento:si")
+check("al aceptar arranca el onboarding", "(1/4)" in tg.text)
 for answer in ("ob:horizonte:largo", "ob:ante_caida_20:espero", "ob:conocimiento:1", "ob:efectivo:money_market"):
     tap(answer)
 check("el onboarding termina en el perfil", "Para mí sos" in tg.text, bot.state.profile.archetype)
@@ -164,8 +166,8 @@ else:
 check("persona Sofi: holder de acero", "Holder de acero" in (bot.set_persona("sofi") and tg.text))
 bot.run_scenario("caida")
 sofi = {d.split(":")[2] for d in tg.buttons}
-check("la misma caída da opciones distintas", "vender_parte" in tomi and "comprar_mas" in sofi and "vender_parte" not in sofi,
-      f"Tomi: {sorted(tomi - {'explicar', 'ahora_no'})} · Sofi: {sorted(sofi - {'explicar', 'ahora_no'})}")
+check("la misma caída ofrece las mismas opciones a los dos (cambia el mensaje, no la oferta)", tomi == sofi,
+      f"{sorted(sofi - {'explicar', 'ahora_no'})}")
 show("ANTIPÁNICO SOFI")
 status = bot.run_scenario("suba")
 check("Sofi: llega el anti-euforia", status.startswith("Enviado"), status)
