@@ -56,10 +56,22 @@ def order_body(symbol: str, side: str, *, quantity: float | None = None, notiona
 
 
 def estimate_order(iol: IOLRest, symbol: str, side: str, **kw: Any) -> dict[str, Any]:
-    """Costos de una orden. No opera."""
+    """Costos de una orden. No opera.
+
+    Ojo (verificado en el simulador): las compras se estiman por `notional` y las ventas por
+    `quantity`. La otra combinación devuelve 422.
+    """
     return iol.post("/broker/orders/estimate", order_body(symbol, side, **kw)) or {}
 
 
 def place_order(iol: IOLRest, symbol: str, side: str, **kw: Any) -> Any:
     _require_trading()
     return iol.post("/broker/orders", order_body(symbol, side, **kw), idempotency_key=str(uuid.uuid4()))
+
+
+def order_costs(estimate: dict[str, Any]) -> tuple[float, float]:
+    """(monto de la operación, costos totales) de una estimación de orden."""
+    fees = estimate.get("regulatory_fees", {})
+    costs = (float(estimate.get("commission", {}).get("value", 0)) + float(fees.get("vat", {}).get("value", 0))
+             + float(fees.get("market_fee", {}).get("value", 0)))
+    return float(estimate.get("amount", {}).get("value", 0)), costs

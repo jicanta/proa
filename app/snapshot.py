@@ -25,7 +25,12 @@ class AssetType(StrEnum):
     ON = "on"
     LETRA = "letra"
     FCI = "fci"
+    CAUCION = "caucion"
     OTRO = "otro"
+
+
+# Posiciones que son "efectivo que rinde": no tienen precio de mercado que suba o baje.
+CASH_LIKE = {AssetType.FCI, AssetType.CAUCION, AssetType.LETRA}
 
 
 RENTA_VARIABLE = {AssetType.ACCION, AssetType.CEDEAR, AssetType.ETF}

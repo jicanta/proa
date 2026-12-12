@@ -434,43 +434,41 @@ class Bot:
                        f"Interés de 1 día: {fmt.money(amount * tna / 365)} · Costos: {fmt.money(fees)}")
         else:
             symbol = f["symbol"]
-            position = next((p for p in self.view().positions if p.symbol == symbol), None)
+            position = next((p for p in self.real_snapshot().positions if p.symbol == symbol), None)
             if position is None:
-                self.say(f"No encuentro {symbol} en tu cuenta.")
+                self.say(f"No tenés {symbol} en la cuenta del simulador, así que no hay nada para operar.")
                 return
-            notional = round(position.value * pct / 100, 2)
             if op == "buy":
-                cost = self._order_cost(symbol, "buy", notional)
+                notional = round(position.value * pct / 100, 2)
+                _, cost = actions.order_costs(actions.estimate_order(self.iol, symbol, "buy", notional=notional))
                 legs = [{"type": "order", "symbol": symbol, "side": "buy", "notional": notional, "temp": 100}]
                 summary = f"Compra de {symbol} por {fmt.money(notional)}.\nComisión estimada: {fmt.money(cost)}"
-            elif op in ("sell", "cash"):
-                cost = self._order_cost(symbol, "sell", notional)
-                legs = [{"type": "order", "symbol": symbol, "side": "sell", "notional": notional,
-                         "temp": 0 if event.kind in ("antipanico", "piso") else None, "reserve": op == "cash"}]
-                summary = f"Venta de {symbol} por {fmt.money(notional)}.\nComisión estimada: {fmt.money(cost)}"
-                if op == "cash":
-                    summary += "\nLa plata queda reservada en tu cuenta."
-            elif op.startswith("r") and op[1:] in BY_SYMBOL:
-                dest = op[1:]
-                sell_cost = self._order_cost(symbol, "sell", notional)
-                buy_amount = round(notional - sell_cost, 2)
-                buy_cost = self._order_cost(dest, "buy", buy_amount)
-                legs = [{"type": "order", "symbol": symbol, "side": "sell", "notional": notional},
-                        {"type": "order", "symbol": dest, "side": "buy", "notional": round(buy_amount - buy_cost, 2)}]
-                summary = (f"Rotación: vendés {fmt.money(notional)} de {symbol} y comprás {dest} ({BY_SYMBOL[dest].name}).\n"
-                           f"Comisiones estimadas: {fmt.money(sell_cost + buy_cost)}")
             else:
-                return
+                qty = max(1, int(position.quantity * pct / 100))
+                proceeds, sell_cost = actions.order_costs(actions.estimate_order(self.iol, symbol, "sell", quantity=qty))
+                sell = {"type": "order", "symbol": symbol, "side": "sell", "quantity": qty, "amount": proceeds}
+                head = f"Venta de {qty} {symbol} por unos {fmt.money(proceeds)}."
+                if op == "sell":
+                    sell["temp"] = 0 if event.kind in ("antipanico", "piso") else None
+                    legs = [sell]
+                    summary = f"{head}\nComisión estimada: {fmt.money(sell_cost)}"
+                elif op == "cash":
+                    sell["reserve"] = True
+                    legs = [sell]
+                    summary = f"{head}\nComisión estimada: {fmt.money(sell_cost)}\nLa plata queda reservada en tu cuenta."
+                elif op.startswith("r") and op[1:] in BY_SYMBOL:
+                    dest = op[1:]
+                    budget = round(proceeds - sell_cost, 2)
+                    _, buy_cost = actions.order_costs(actions.estimate_order(self.iol, dest, "buy", notional=budget))
+                    legs = [sell, {"type": "order", "symbol": dest, "side": "buy", "notional": round(budget - buy_cost, 2)}]
+                    summary = (f"Rotación: vendés {qty} {symbol} (unos {fmt.money(proceeds)}) y con eso comprás "
+                               f"{dest} ({BY_SYMBOL[dest].name}).\nComisiones estimadas: {fmt.money(sell_cost + buy_cost)}")
+                else:
+                    return
         pid = uuid.uuid4().hex[:8]
         self.state.pending[pid] = {"event": event.id, "kind": event.kind, "legs": legs, "summary": summary}
         self.say(f"Revisá antes de confirmar:\n\n{summary}\n\nSe ejecuta en el simulador de IOL.",
                  [[("✅ Confirmar", f"ok:{pid}"), ("Cancelar", f"ko:{pid}")]])
-
-    def _order_cost(self, symbol: str, side: str, notional: float) -> float:
-        est = actions.estimate_order(self.iol, symbol, side, notional=notional)
-        fees = est.get("regulatory_fees", {})
-        return (float(est.get("commission", {}).get("value", 0)) + float(fees.get("vat", {}).get("value", 0))
-                + float(fees.get("market_fee", {}).get("value", 0)))
 
     def _cb_confirm(self, confirmed: bool, pid: str) -> None:
         st = self.state
@@ -489,12 +487,13 @@ class Bot:
                     st.invested_ars += leg["amount"]
                     st.profile.update("liquidez", 20)
                 else:
-                    actions.place_order(self.iol, leg["symbol"], leg["side"], notional=leg["notional"])
+                    size = {"quantity": leg["quantity"]} if "quantity" in leg else {"notional": leg["notional"]}
+                    actions.place_order(self.iol, leg["symbol"], leg["side"], **size)
                     st.profile.update("rotacion", 100)
                     if leg.get("temp") is not None:
                         st.profile.update("temperamento", leg["temp"])
                     if leg.get("reserve"):
-                        st.reserved_ars += leg["notional"]
+                        st.reserved_ars += leg.get("amount", 0)
         except IOLError as e:
             log.error("Operación rechazada: %s", e)
             st.audit("rechazada", resumen=op["summary"], error=str(e)[:200])

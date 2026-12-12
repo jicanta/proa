@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 
 from app.iol_rest import IOLError, IOLRest
-from app.snapshot import (Activity, ActivityKind, AssetType, Bar, CashBalance, Currency, Position,
+from app.snapshot import (CASH_LIKE, Activity, ActivityKind, AssetType, Bar, CashBalance, Currency, Position,
                           RateQuote, Snapshot)
 from app.universe import BY_SYMBOL
 
@@ -24,6 +24,7 @@ ASSET_TYPES = {
     "OBLIGACIONES NEGOCIABLES": AssetType.ON,
     "FONDOS": AssetType.FCI,
     "FCI": AssetType.FCI,
+    "CAUCION COLOCADORA": AssetType.CAUCION,
 }
 DIVERSIFIED = {"SPY", "QQQ", "DIA", "IWM", "EEM"}  # CEDEARs de ETFs amplios
 
@@ -40,7 +41,7 @@ ACTIVITY_KEYWORDS = [
     ("interest", ActivityKind.RENTA),
     ("amortiz", ActivityKind.AMORTIZACION),
     ("repo", ActivityKind.CAUCION_COLOCACION),
-    ("caucion", ActivityKind.CAUCION_COLOCACION),
+    ("cauci", ActivityKind.CAUCION_COLOCACION),
     ("subscription", ActivityKind.FCI_SUSCRIPCION),
     ("redemption", ActivityKind.FCI_RESCATE),
 ]
@@ -73,7 +74,9 @@ def parse_cash(raw: dict[str, Any]) -> list[CashBalance]:
 def parse_position(raw: dict[str, Any]) -> Position:
     inst = raw["instrument"]
     symbol = inst["symbol"]
-    kind = ASSET_TYPES.get(str(inst.get("type") or inst.get("asset_class") or "").upper(), AssetType.OTRO)
+    kind = ASSET_TYPES.get(str(inst.get("type") or "").upper(), AssetType.OTRO)
+    if kind == AssetType.OTRO and inst.get("asset_class") == "money_market":
+        kind = AssetType.CAUCION
     avail = raw.get("availability", {})
     item = BY_SYMBOL.get(symbol)
     return Position(
@@ -86,7 +89,7 @@ def parse_position(raw: dict[str, Any]) -> Position:
         last_price=float(raw["market_value"]["current_price"]),
         sector=item.sector if item else None,
         country=inst.get("country"),
-        is_diversified=kind in (AssetType.FCI, AssetType.ETF) or symbol in DIVERSIFIED,
+        is_diversified=kind in (AssetType.FCI, AssetType.ETF, AssetType.CAUCION) or symbol in DIVERSIFIED,
     )
 
 
@@ -104,6 +107,28 @@ def parse_activity(raw: dict[str, Any]) -> Activity:
     )
 
 
+TRADE_KINDS = {ActivityKind.COMPRA, ActivityKind.VENTA, ActivityKind.CAUCION_COLOCACION}
+
+
+def parse_operation(raw: dict[str, Any]) -> Activity | None:
+    """Una orden ejecutada de /activities/operations. Trae el símbolo, que /activities no trae."""
+    if str(raw.get("status", "")).lower() != "completed":
+        return None
+    label = str(raw.get("type", "")).lower()
+    kind = next((k for word, k in ACTIVITY_KEYWORDS if word in label), ActivityKind.OTRO)
+    executed = raw.get("executed") or {}
+    is_trade = kind in (ActivityKind.COMPRA, ActivityKind.VENTA)
+    return Activity(
+        date=_day(raw.get("execution_date") or raw["order_date"]),
+        kind=kind,
+        currency=_currency(raw.get("currency")),
+        amount=abs(float(executed.get("amount", 0))),
+        symbol=raw.get("symbol") if is_trade else None,
+        quantity=float(executed["qty"]) if is_trade and executed.get("qty") else None,
+        price=float(executed["price"]) if is_trade and executed.get("price") else None,
+    )
+
+
 def caucion_rate(iol: IOLRest, term_id: int = 1) -> RateQuote | None:
     """Mejor tasa para colocar a 1 día (el `bid` del libro es lo que cobra quien presta)."""
     quotes = iol.get("/broker/market-data/repos/quotes", term_id=term_id, currency="ARS") or []
@@ -115,8 +140,11 @@ def caucion_rate(iol: IOLRest, term_id: int = 1) -> RateQuote | None:
 
 def fetch_bars(iol: IOLRest, symbol: str, years: int = 3, market: str = "BCBA") -> list[Bar]:
     today = date.today()
-    raw = iol.get(f"/broker/market-data/{symbol}/bars", market=market,
-                  **{"from": f"{today - timedelta(days=365 * years)} 00:00:00", "to": f"{today} 23:59:59"})
+    try:
+        raw = iol.get(f"/broker/market-data/{symbol}/bars", market=market,
+                      **{"from": f"{today - timedelta(days=365 * years)} 00:00:00", "to": f"{today} 23:59:59"})
+    except IOLError:
+        return []  # un activo sin historial no puede tirar el snapshot entero
     return parse_bars(raw or {})
 
 
@@ -136,16 +164,20 @@ def fetch_snapshot(iol: IOLRest, extra_symbols: tuple[str, ...] = ()) -> Snapsho
     cash = parse_cash(iol.get("/broker/accounts/AR/balances") or {})
     raw_positions = (iol.get("/broker/accounts/AR/positions", valuation_currency="ARS") or {}).get("positions", [])
     positions = [parse_position(p) for p in raw_positions]
-    raw_acts = iol.get("/broker/accounts/activities", start_date=str(today - timedelta(days=365)),
-                       end_date=str(today), country="all", currency="all", state="all") or []
+    span = dict(start_date=str(today - timedelta(days=365)), end_date=str(today),
+                country="all", currency="all", state="all")
+    # Depósitos, dividendos, etc. salen de /activities; compras, ventas y cauciones, de /operations.
+    movements = [a for a in map(parse_activity, iol.get("/broker/accounts/activities", **span) or [])
+                 if a.kind not in TRADE_KINDS]
+    trades = [a for a in map(parse_operation, iol.get("/broker/accounts/activities/operations", **span) or []) if a]
     rate = caucion_rate(iol)
-    symbols = {p.symbol for p in positions} | set(extra_symbols)
+    symbols = {p.symbol for p in positions if p.asset_type not in CASH_LIKE} | set(extra_symbols)
     return Snapshot(
         as_of=today,
         usd_ars=usd_ars_rate(iol),
         positions=positions,
         cash=cash,
-        activities=[parse_activity(a) for a in raw_acts],
+        activities=movements + trades,
         price_history={s: fetch_bars(iol, s) for s in symbols},
         rates=[rate] if rate else [],
     )

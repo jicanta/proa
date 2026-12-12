@@ -8,9 +8,8 @@ from app import config
 from app.events import AHORA_NO, EXPLICAR, Action, Event, Urgency
 from app.market import daily_volatility, find_drop_episodes, price_on, recent_drop
 from app.profile import Profile
-from app.snapshot import ActivityKind, AssetType, Currency, Snapshot
+from app.snapshot import CASH_LIKE, ActivityKind, Currency, Snapshot
 
-SKIP = {AssetType.FCI, AssetType.LETRA}
 
 
 def threshold(profile: Profile, vol: float) -> float:
@@ -43,7 +42,7 @@ def check(snap: Snapshot, profile: Profile, reserved_ars: float = 0.0) -> list[E
     total = snap.total_value_ars()
     has_cash = snap.cash_available(Currency.ARS) + reserved_ars > 0
     for p in snap.positions:
-        if p.asset_type in SKIP:
+        if p.asset_type in CASH_LIKE:
             continue
         bars = snap.history(p.symbol)
         if len(bars) < 30:

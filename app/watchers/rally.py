@@ -5,10 +5,9 @@ from __future__ import annotations
 from app import config
 from app.events import AHORA_NO, EXPLICAR, Action, Event, Urgency
 from app.profile import Profile
-from app.snapshot import AssetType, Snapshot
+from app.snapshot import CASH_LIKE, Snapshot
 from app.universe import suggest_destinations
 
-SKIP = {AssetType.FCI, AssetType.LETRA}
 
 
 def _cost_weight(snap: Snapshot, symbol: str) -> float:
@@ -21,7 +20,7 @@ def check(snap: Snapshot, profile: Profile, reserved_ars: float = 0.0) -> list[E
     events: list[Event] = []
     invested = sum(snap.to_ars(p.value, p.currency) for p in snap.positions)
     for p in snap.positions:
-        if p.asset_type in SKIP or p.is_diversified or p.gain_pct < config.RALLY_MIN_GAIN:
+        if p.asset_type in CASH_LIKE or p.is_diversified or p.gain_pct < config.RALLY_MIN_GAIN:
             continue
         weight_now = snap.to_ars(p.value, p.currency) / invested if invested else 0
         weight_cost = _cost_weight(snap, p.symbol)

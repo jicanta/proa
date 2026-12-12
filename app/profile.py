@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from app import fmt
 from app.market import find_drop_episodes, price_on
-from app.snapshot import RENTA_VARIABLE, ActivityKind, Snapshot
+from app.snapshot import CASH_LIKE, RENTA_VARIABLE, ActivityKind, Snapshot
 
 BEHAVIOR_WEIGHT = 0.7
 EMA_ALPHA = 0.2  # cuánto mueve cada señal nueva
@@ -97,7 +97,7 @@ def from_history(snap: Snapshot) -> tuple[dict[str, float], list[str]]:
         dims["rotacion"] = _clamp(len(recent) / 6 / 4 * 100)
 
     # conocimiento: variedad de instrumentos usados
-    kinds = {p.asset_type for p in snap.positions}
+    kinds = {p.asset_type for p in snap.positions if p.asset_type not in CASH_LIKE}
     if kinds:
         dims["conocimiento"] = min(3.0, 0.5 + 0.75 * (len(kinds) - 1))
 

@@ -70,6 +70,7 @@ def category_of(symbol: str, asset_type: AssetType) -> str:
         AssetType.ON: "renta_fija",
         AssetType.LETRA: "renta_fija",
         AssetType.FCI: "liquidez",
+        AssetType.CAUCION: "liquidez",
     }.get(asset_type, "otro")
 
 

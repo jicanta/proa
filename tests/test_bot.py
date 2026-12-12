@@ -1,0 +1,201 @@
+"""Flujos del bot de punta a punta, con Telegram e IOL simulados en memoria."""
+
+import pytest
+
+from app import personas
+from app.bot import Bot
+from tests.factories import TODAY, bars, flat
+
+# Historia de GOOGL con dos caídas fuertes (20% y 12%) y un precio final 40% arriba.
+CLOSES = (flat(500, 100) + [100 - 4 * k for k in range(1, 6)] + [80 + 2 * k for k in range(1, 16)]
+          + flat(100, 110) + [110 - 2.6 * k for k in range(1, 6)] + [97 + 2 * k for k in range(1, 11)]
+          + flat(100, 140))
+BARS = [{"datetime": f"{b.date}T20:00:00.000Z", "close": b.close} for b in bars(CLOSES)]
+
+
+class FakeTelegram:
+    def __init__(self):
+        self.sent = []
+
+    def send(self, chat_id, text, buttons=None):
+        self.sent.append((text, [d for row in (buttons or []) for _, d in row]))
+        return len(self.sent)
+
+    def answer(self, *a, **k): ...
+    def typing(self, *a, **k): ...
+
+    @property
+    def last(self):
+        return self.sent[-1]
+
+
+class FakeIOL:
+    def __init__(self):
+        self.posts = []
+
+    def get(self, path, **params):
+        if path.endswith("/balances"):
+            return {"ars": {"currency": "ARS", "available": {"t0": 9_000_000}},
+                    "usd": {"currency": "USD", "available": {"t0": 10_000}}}
+        if path.endswith("/positions"):
+            return {"positions": [{
+                "instrument": {"symbol": "GOOGL", "type": "CEDEARS", "exchange": "BCBA", "currency": "ARS", "country": "AR"},
+                "availability": {"quantity_available": 119, "quantity_held": 0},
+                "cost_basis": {"average_entry_price": 139.0}, "market_value": {"current_price": 140.0}}]}
+        if path.endswith("/activities"):
+            return [{"activity_type": "Deposit", "trade_date": f"{TODAY}T12:00:00", "currency": "ARS", "net_amount": 10_000_000}]
+        if path.endswith("/operations"):
+            return []
+        if path.endswith("/repos/quotes"):
+            return [{"bid": {"rate": 20}, "ask": {"rate": 20.1}}]
+        if path.endswith("/bars"):
+            return {"bars": BARS if "GOOGL" in path else []}
+        if path.endswith("/quote"):
+            return {"prices": {"current": 1000.0 if "AL30D" not in path else 1.0}}
+        raise AssertionError(f"GET inesperado: {path}")
+
+    def post(self, path, body, idempotency_key=None):
+        self.posts.append((path, body))
+        if path.endswith("/repos/estimate"):
+            return [{"amount": 5.0, "vat_amount": 1.0}]
+        if path.endswith("/orders/estimate"):
+            amount = body.get("notional") or body["quantity"] * 140.0
+            return {"amount": {"value": amount}, "commission": {"value": amount * 0.005}, "regulatory_fees": {}}
+        return {"order_id": "1"}
+
+    def placed(self):
+        return [(p, b) for p, b in self.posts if not p.endswith("/estimate")]
+
+
+@pytest.fixture
+def bot(tmp_path, monkeypatch):
+    monkeypatch.setattr("app.state.STATE_PATH", tmp_path / "state.json")
+    monkeypatch.setenv("PROA_LLM", "off")
+    monkeypatch.setenv("PROA_TRADING", "simulador")
+    monkeypatch.setattr("app.bot.chat", lambda *a, **k: "explicación de prueba")
+    b = Bot(FakeTelegram(), FakeIOL())
+    b.handle({"message": {"text": "/start", "chat": {"id": 7}}})
+    return b
+
+
+def tap(bot, data):
+    bot.handle({"callback_query": {"id": "x", "data": data, "message": {"chat": {"id": 7}}}})
+
+
+def tap_label(bot, prefix):
+    """Toca el botón del último mensaje cuyo callback empieza con `prefix`."""
+    data = next(d for d in bot.tg.last[1] if d.startswith(prefix))
+    tap(bot, data)
+
+
+def onboard(bot):
+    for answer in ("ob:horizonte:largo", "ob:ante_caida_20:espero", "ob:conocimiento:1", "ob:efectivo:money_market"):
+        tap(bot, answer)
+
+
+def test_onboarding_termina_en_el_perfil(bot):
+    assert "(1/4)" in bot.tg.last[0]
+    onboard(bot)
+    assert "Para mí sos" in bot.tg.last[0]
+    tap(bot, "pf:ok")
+    assert "de 0 a 100" in bot.tg.last[0]
+
+
+def test_plata_parada_de_punta_a_punta_coloca_la_caucion(bot):
+    onboard(bot)
+    assert bot.run_scenario("plata_parada").startswith("Enviado")
+    text, buttons = bot.tg.last
+    assert "$9.000.000" in text and len(buttons) == 4
+    tap_label(bot, "ev:")  # Explicame más
+    assert bot.tg.last[0] == "explicación de prueba"
+    tap(bot, next(d for d in buttons if d.endswith(":simular")))
+    assert "Simulación" in bot.tg.last[0] and "Todavía no operé nada" in bot.tg.last[0]
+    assert bot.iol.placed() == []
+    tap(bot, next(d for d in buttons if d.endswith(":hacer")))
+    tap_label(bot, "am:")  # 25%
+    assert "Revisá antes de confirmar" in bot.tg.last[0]
+    assert bot.iol.placed() == []  # nada se ejecuta sin confirmar
+    tap_label(bot, "ok:")
+    assert bot.iol.placed() == [("/broker/repos", {"amount": 2_250_000, "currency": "ARS", "price_type": "market", "term_id": 1})]
+    assert bot.state.invested_ars == 2_250_000
+    assert "✅" in bot.tg.last[0]
+
+
+def test_cancelar_no_opera(bot):
+    onboard(bot)
+    bot.run_scenario("plata_parada")
+    tap(bot, next(d for d in bot.tg.last[1] if d.endswith(":hacer")))
+    tap_label(bot, "am:")
+    tap_label(bot, "ko:")
+    assert bot.iol.placed() == [] and "No operé nada" in bot.tg.last[0]
+
+
+def test_ahora_no_pregunta_el_motivo_y_silencia(bot):
+    onboard(bot)
+    bot.run_scenario("plata_parada")
+    tap(bot, next(d for d in bot.tg.last[1] if d.endswith(":ahora_no")))
+    assert len(bot.tg.last[1]) == 3
+    tap_label(bot, "no:")  # "La voy a usar pronto"
+    assert bot.state.snoozed["plata_parada:ARS"] > TODAY.isoformat()
+
+
+def test_la_misma_caida_da_opciones_distintas_a_cada_persona(bot):
+    bot.set_persona("sofi")
+    assert "Holder de acero" in bot.tg.last[0]
+    assert bot.run_scenario("caida").startswith("Enviado")
+    sofi = {d.split(":")[2] for d in bot.tg.last[1]}
+    bot.set_persona("tomi")
+    assert "Trader inquieto" in bot.tg.last[0]
+    assert bot.run_scenario("caida").startswith("Enviado")
+    tomi = {d.split(":")[2] for d in bot.tg.last[1]}
+    assert "comprar_mas" in sofi and "vender_parte" not in sofi
+    assert "vender_parte" in tomi and "comprar_mas" not in tomi
+
+
+def test_vender_una_parte_vende_por_cantidad(bot):
+    bot.set_persona("tomi")
+    bot.run_scenario("caida")
+    tap(bot, next(d for d in bot.tg.last[1] if d.endswith(":vender_parte")))
+    tap_label(bot, "am:")  # 25%
+    tap_label(bot, "ok:")
+    (path, body), = bot.iol.placed()
+    assert path == "/broker/orders" and body["side"] == "sell" and body["quantity"] == 29 and "notional" not in body
+
+
+def test_rotacion_vende_y_compra_del_universo_curado(bot):
+    bot.set_persona("sofi")
+    assert bot.run_scenario("suba").startswith("Enviado")
+    tap(bot, next(d for d in bot.tg.last[1] if d.endswith(":rotar")))
+    destino = bot.tg.last[1][0]
+    assert destino.split(":")[2] in ("SPY", "QQQ")  # hueco de la cartera: ETFs amplios
+    tap(bot, destino)
+    tap_label(bot, "am:")  # 10%
+    tap_label(bot, "ok:")
+    sell, buy = bot.iol.placed()
+    assert sell[1]["side"] == "sell" and sell[1]["symbol"] == "GOOGL" and sell[1]["quantity"] == 11
+    assert buy[1]["side"] == "buy" and buy[1]["symbol"] == destino.split(":")[2] and buy[1]["notional"] < 11 * 140
+
+
+def test_piso_de_precio_se_guarda(bot):
+    bot.set_persona("sofi")
+    bot.run_scenario("suba")
+    tap(bot, next(d for d in bot.tg.last[1] if d.endswith(":asegurar")))
+    tap_label(bot, "fl:")  # 5% abajo
+    assert bot.state.floors == {"GOOGL": 134.33}  # 5% abajo del último precio (141,40)
+
+
+def test_sin_trading_habilitado_no_se_ejecuta(bot, monkeypatch):
+    monkeypatch.delenv("PROA_TRADING")
+    onboard(bot)
+    bot.run_scenario("plata_parada")
+    tap(bot, next(d for d in bot.tg.last[1] if d.endswith(":hacer")))
+    tap_label(bot, "am:")
+    tap_label(bot, "ok:")
+    assert bot.iol.placed() == [] and "no se ejecutó" in bot.tg.last[0]
+
+
+def test_cuenta_real_sin_caida_no_manda_aviso(bot):
+    onboard(bot)
+    before = len(bot.tg.sent)
+    assert "decide no mandar aviso" in bot.run_scenario("suba") or "no tiene posiciones" in bot.run_scenario("suba")
+    assert len(bot.tg.sent) == before
