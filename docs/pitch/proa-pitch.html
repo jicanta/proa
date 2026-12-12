@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Proa · Pitch HackaIOL (borrador)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,700;1,700;1,800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root{--ink:#241C66;--deep:#2A2173;--mint:#00FFB3;--lav:#C9C6FF;--paper:#F6F5FF;--card:rgba(201,198,255,0.13);--line:rgba(201,198,255,0.38)}
+section{padding:128px;background:linear-gradient(180deg,#2A2173 0%,#33298A 55%,#6A5FCB 100%);color:var(--paper);font-family:'Barlow',Arial,sans-serif;display:flex;flex-direction:column;gap:40px}
+section.mintbg{background:#00FFB3;color:var(--ink)}
+section.footed{padding:128px 128px 160px}
+h1,h2{font-family:'Barlow',Arial,sans-serif;font-style:italic;font-weight:800;margin:0;letter-spacing:-0.01em;color:var(--paper)}
+h1{font-size:200px;line-height:0.95}
+h2{font-size:72px;line-height:1.05}
+h2 .hl,h1 .hl{color:var(--mint)}
+h3{font-size:40px;font-weight:700;margin:0;line-height:1.15;color:var(--paper)}
+p{margin:0;font-size:32px;line-height:1.35;color:var(--lav)}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--mint)}
+.source{position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:var(--lav);opacity:0.85}
+.mono{font-family:'JetBrains Mono',monospace}
+.tag{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;letter-spacing:0.08em;padding:8px 20px;border-radius:999px;border:2px solid #FFD36B;color:#FFD36B;text-transform:uppercase}
+.row{display:flex;gap:32px}
+.card{flex:1;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:36px 40px;display:flex;flex-direction:column;gap:16px}
+.card p{font-size:30px}
+.num{width:56px;height:56px;border-radius:50%;background:var(--mint);color:var(--ink);font-family:'JetBrains Mono',monospace;font-weight:700;font-size:28px;display:flex;align-items:center;justify-content:center;flex:none}
+.big{font-family:'Barlow',Arial,sans-serif;font-style:italic;font-weight:800;font-size:120px;line-height:1;color:var(--mint)}
+.big-label{font-size:32px;color:var(--paper);font-weight:500}
+.tools{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.tool{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:500;padding:8px 18px;border-radius:12px;background:rgba(0,255,179,0.12);border:1px solid rgba(0,255,179,0.55);color:var(--mint)}
+.arrow{font-family:'JetBrains Mono',monospace;font-size:24px;color:var(--lav)}
+.banner{border:2px solid var(--mint);border-radius:16px;padding:20px 32px;font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700;letter-spacing:0.06em;color:var(--mint);text-align:center;text-transform:uppercase}
+.msg{background:#F6F5FF;color:#241C66;border-radius:24px 24px 24px 6px;padding:28px 32px;display:flex;flex-direction:column;gap:16px}
+.msg p{color:#2E2A4F;font-size:28px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{font-size:24px;font-weight:700;padding:10px 20px;border-radius:12px;background:#E4E2FF;color:#241C66}
+.fade-in{animation:rise .6s ease-out both}
+.d1{animation-delay:.15s}.d2{animation-delay:.3s}.d3{animation-delay:.45s}.d4{animation-delay:.6s}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+.card .big{font-size:120px;color:var(--mint)}
+.card .big-label{font-size:32px;color:var(--paper)}
+.card .eyebrow{font-size:24px}
+.card .mono{font-family:'JetBrains Mono',monospace}
+.rest{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:500;padding:6px 14px;border-radius:10px;background:rgba(201,198,255,0.16);border:1px solid rgba(201,198,255,0.6);color:#F6F5FF}
+.col{display:flex;flex-direction:column;gap:14px}
+.colhead{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;letter-spacing:0.1em;color:#C9C6FF;text-transform:uppercase}
+.blk{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 22px;display:flex;flex-direction:column;gap:10px}
+.blk h3{font-size:30px}
+.blk p{font-size:24px;line-height:1.3}
+.blk.mcp{border:2px solid #00FFB3}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.flow{font-family:'JetBrains Mono',monospace;font-size:40px;color:#00FFB3;align-self:center}
+
+html,body{margin:0;height:100%;background:#120E33;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
+section[data-slide]{position:absolute;inset:0;width:1920px;height:1080px;box-sizing:border-box;overflow:hidden;display:none}
+section[data-slide].on{display:flex}
+section[data-slide] aside{display:none}
+#hud{position:fixed;right:16px;bottom:12px;font:14px 'JetBrains Mono',monospace;color:#C9C6FF;opacity:.7}
+@media print{@page{size:1920px 1080px;margin:0} html,body{overflow:visible;background:none} #stage{position:static;transform:none!important} section[data-slide]{position:relative;display:flex!important;page-break-after:always} #hud{display:none} .fade-in{animation:none}}
+</style></head><body>
+<div id="stage">
+<section data-slide id="cover" class="cover" style="justify-content:center;gap:36px">
+<p class="eyebrow" data-fit="shrink">HackaIOL 2026 · Equipo VARELA</p>
+<h1 class="fade-in">Pro<span class="hl">a</span></h1>
+<p class="fade-in d1" style="font-size:44px;color:#F6F5FF;max-width:1300px;line-height:1.25;min-height:61px;translate:0 -3px;box-sizing:border-box;flex:0 0 auto">Activación proactiva y personalizada al perfil y cartera de cada user</p>
+<div class="fade-in d2" style="position:absolute;left:-40px;top:860px;width:2000px;background:#00FFB3;transform:rotate(-2deg);padding:22px 0"><p class="mono" style="color:#241C66;font-size:28px;font-weight:700;letter-spacing:0.14em;text-align:center">PLATA PARADA · TAKE PROFIT · ROTACIÓN · CAÍDAS · ALTERNATIVAS · TU CARTERA</p></div>
+<aside>Arrancamos con el nombre y la promesa en una línea. No leer la banda: es ambiente.</aside>
+</section>
+
+<section data-slide id="mercado" class="footed">
+<p class="eyebrow">El mercado</p>
+<h2>Cuentas sobran. <span class="hl">Operaciones, no.</span></h2>
+<div class="row" style="flex:1;align-items:stretch">
+<div class="card fade-in" style="justify-content:center"><p class="eyebrow" style="color:#C9C6FF">Argentina · BYMA</p><p class="big">24,6 M</p><p class="big-label">cuentas de inversión</p><p class="big" style="font-size:88px;margin-top:20px">~1,09 M</p><p class="big-label"><span style="color:#ffd36b">operan en un mes</span>: menos de 1 de cada 20</p></div>
+<div class="card fade-in d1" style="justify-content:center"><p class="eyebrow" style="color:#C9C6FF">IOL</p><p class="big">2.360.000</p><p class="big-label">cuentas comitentes</p><p class="big" style="font-size:88px;margin-top:20px">~470k&nbsp;</p><p class="big-label">usuarios activos <span class="tag" style="font-size:20px;padding:4px 12px">(operación en últimos 3 meses)</span></p></div>
+</div>
+<p class="source">Fuentes: BYMA, mayo 2026 (publicado 2/7/2026) · Mercado, junio 2026 (cuentas comitentes) · usuarios activos de IOL: [fuente del mentor].</p>
+<aside>El problema no es abrir la cuenta, es usarla. No decir “95% dormidas”: BYMA no define cuenta operativa y hay cuentas duplicadas entre brokers.</aside>
+</section>
+
+<section data-slide id="hoy" class="footed">
+<p class="eyebrow">Cómo activa IOL hoy</p>
+<h2>Hoy la activación <span class="hl">sigue a la bolsa</span></h2>
+<div class="row" style="flex:1;align-items:stretch">
+<div class="card fade-in" style="flex:1;translate:-23px 0"><h3>Marketing, redes y hype</h3><ul style="flex:0 0 auto; font-family:'JetBrains Mono', monospace; font-size:40px; font-weight:400; font-style:normal; line-height:1.35; letter-spacing:0; text-transform:none; color:#c9c6ff; transform:translate(-2px, 4px)">
+        <li>Contenido sobre el mercado, igual para todos.Con la bolsa arriba,activan por FOMO.&nbsp;</li>
+        <li>Con la bolsa abajo, perdida de interés y desmotivación.</li>
+      </ul></div>
+<div class="card fade-in d1" style="flex:1.3;justify-content:space-between">
+<p class="eyebrow" style="color:#C9C6FF;font-family:Barlow, Arial, sans-serif;font-size:60px;font-weight:800;font-style:italic;line-height:1.05;letter-spacing:-0.7px;text-transform:none" data-fit="grow">Usuarios activos mensuales · Robinhood (EE. UU.)</p>
+<div style="display:flex;align-items:flex-end;gap:48px">
+<div style="display:flex;flex-direction:column;gap:4px"><svg width="328" height="100" viewBox="0 0 328 100" style="overflow:visible" aria-label="S&amp;P 500: 4.298 puntos al cierre del 2T 2021 y 3.785 al cierre del 2T 2022, una caída de 12%"><line x1="70" y1="44" x2="258" y2="84" stroke="#FFD36B" stroke-width="5" stroke-linecap="round"/><circle cx="70" cy="44" r="9" fill="#FFD36B"/><circle cx="258" cy="84" r="9" fill="#FFD36B"/><text x="70" y="26" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="24" fill="#FFD36B">S&amp;P 4.298</text><text x="258" y="66" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="24" fill="#FFD36B">3.785</text></svg><div style="display:flex;align-items:flex-end;gap:48px">
+<div style="display:flex;flex-direction:column;align-items:center;gap:12px;justify-content:flex-end;height:300px"><p class="mono" style="color:#F6F5FF;font-size:28px">21,3 M</p><div style="width:140px;height:220px;background:#C9C6FF;border-radius:12px 12px 0 0"></div><p style="font-size:24px">2T 2021</p></div>
+<div style="display:flex;flex-direction:column;align-items:center;gap:12px;justify-content:flex-end;height:300px"><p class="mono" style="color:#00FFB3;font-size:28px">14 M</p><div style="width:140px;height:145px;background:#00FFB3;border-radius:12px 12px 0 0"></div><p style="font-size:24px">2T 2022</p></div>
+</div></div>
+<div style="display:flex;flex-direction:column;justify-content:center;height:300px;gap:8px"><p class="big" style="font-size:96px">−34%</p><p class="big-label">~7 M de usuarios menos</p><p class="big-label" style="color:#FFD36B">S&amp;P 500: −12%</p></div>
+</div>
+</div>
+</div>
+<p class="source">Fuentes: Robinhood vía CNBC y Business Insider (2022). S&amp;P 500: cierres del 30/6/2021 y 30/6/2022. Matiz: la base de 2021 estaba inflada por las meme stocks.</p>
+<aside>No es dato de IOL, es retail de EE. UU. Sirve para mostrar el patrón: cuando la bolsa cae, los usuarios se duermen.</aside>
+</section>
+
+<section data-slide id="problema">
+<p class="eyebrow">El problema</p>
+<h2>Llegan notificaciones <span class="hl">genéricas</span></h2>
+<div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:32px;flex:1">
+<div class="card fade-in" style="flex-direction:row;align-items:center;gap:28px;padding:40px 44px"><div class="num" style="width:72px;height:72px;font-size:34px">1</div><p style="color:#F6F5FF;font-size:42px;line-height:1.25">IOL no hace campañas de activación personalizadas por cartera.</p></div>
+<div class="card fade-in d1" style="flex-direction:row;align-items:center;gap:28px;padding:40px 44px"><div class="num" style="width:72px;height:72px;font-size:34px">2</div><p style="color:#F6F5FF;font-size:42px;line-height:1.25">Como usuario, no sé cómo una noticia me afecta ni cómo reaccionar en IOL.</p></div>
+<div class="card fade-in d2" style="flex-direction:row;align-items:center;gap:28px;padding:40px 44px"><div class="num" style="width:72px;height:72px;font-size:34px">3</div><p style="color:#F6F5FF;font-size:42px;line-height:1.25;transform:translate(842px, -6px)">Cuando la bolsa cae, muchos usuarios pierden interés y se duermen. <span style="color:#ffd36b"><b>Ellos pierden oportunidades y IOL tiene menos trades.</b></span></p></div>
+<div class="card fade-in d3" style="flex-direction:row;align-items:center;gap:28px;padding:40px 44px"><div class="num" style="width:72px;height:72px;font-size:34px">4</div><p style="color:#F6F5FF;font-size:42px;line-height:1.25;transform:translate(-863px, -8px)">La mayoría no tiene el asesoramiento que reciben las carteras grandes.</p></div>
+</div>
+<aside>Problem statement casi textual. Cerrar con el banner: para quien operaba todas las semanas, son 12 semanas perdidas antes de que alguien lo note.</aside>
+</section>
+
+<section data-slide id="ola" class="mintbg" style="justify-content:center;gap:56px">
+<p class="eyebrow" style="color:#241C66">La solución</p>
+<h2 style="color:#241C66;font-size:104px;line-height:1.02">Proa crea eventos de activación de usuarios especificos a las preferencias del usuario, su cartera y eventos relevantes, ofreciendo alternativas personalizadas.</h2>
+<aside>Proactivo: le escribimos primero, afuera de la app. Personalizado: con sus números y su perfil. Activa: cada aviso termina en opciones concretas con costos reales.</aside>
+</section>
+
+<section data-slide id="personalizacion" style="gap:32px">
+<p class="eyebrow">Cómo personalizamos</p>
+<h2>Cinco fuentes, <span class="hl">un perfil por usuario</span></h2>
+<div class="row" style="flex:1;align-items:stretch;gap:40px">
+<div style="flex:1.45;display:flex;flex-direction:column;gap:14px">
+<div class="card fade-in" style="flex-direction:row;align-items:center;gap:24px;padding:16px 28px"><div class="num">1</div><div><h3 style="font-size:32px">Onboarding rápido</h3><p style="font-size:24px">4 preguntas: horizonte, qué hacés si cae 20%, conocimiento, efectivo</p></div></div>
+<div class="card fade-in d1" style="flex-direction:row;align-items:center;gap:24px;padding:16px 28px"><div class="num">2</div><div><h3 style="font-size:32px">Historial de la cuenta</h3><p style="font-size:24px">Cómo operó en caídas pasadas y cuánto rota. Pesa 70%: vale lo que hace</p></div></div>
+<div class="card fade-in d2" style="flex-direction:row;align-items:center;gap:24px;padding:16px 28px"><div class="num">3</div><div><h3 style="font-size:32px">Respuestas a los avisos</h3><p style="font-size:24px">Cada botón y cada “Ahora no” con motivo ajusta el perfil</p></div></div>
+<div class="card fade-in d3" style="flex-direction:row;align-items:center;gap:24px;padding:16px 28px"><div class="num">4</div><div><h3 style="font-size:32px">Su cartera</h3><p style="font-size:24px">Posiciones, efectivo, concentración y lo que le falta</p></div></div>
+<div class="card fade-in d4" style="flex-direction:row;align-items:center;gap:24px;padding:16px 28px"><div class="num">5</div><div><h3 style="font-size:32px">Eventos de su cartera y del calendario</h3><p style="font-size:24px">Caídas, subas, plata parada, resultados y cobros de sus activos; aguinaldo, cierre de trimestre, elecciones</p></div></div>
+</div>
+<div class="card fade-in d4" style="flex:1;border:2px solid #00FFB3;justify-content:center;gap:24px">
+<p class="eyebrow">Perfil visible y corregible</p>
+<p class="mono" style="font-size:26px;color:#F6F5FF;line-height:1.6">riesgo · temperamento<br>conocimiento · liquidez<br>rotación</p>
+<p style="font-size:30px;color:#F6F5FF">💎 Holder · 🐢 Cauto · ⚡ Inquieto · 🎯 Estratega · 🧭 Explorador</p>
+<hr style="border:none;border-top:1px solid rgba(201,198,255,0.38);width:100%;margin:0">
+<p style="font-size:30px;transform:translate(4px, -6px)">Decide <span style="color:#00ffb3"><b>cuándo</b></span> avisar, <b>cuántas veces</b>,<span style="color:#00ffb3"> </span><span style="color:#00ffb3"><b>qué alternativas</b></span> y <span style="color:#00ffb3"><b>con qué tono</b></span>.</p><p style="font-size:24px">Las opciones son las mismas para todos: Proa informa, no recomienda (CNV).</p>
+</div>
+</div>
+<aside>Enfatizar: no es un push masivo. El mismo evento genera mensajes y opciones distintas según este perfil. Los eventos de calendario ya están en main: aguinaldo, trimestre, elecciones (fijos) y resultados (Nasdaq) y cobros (MCP get_next_corporate_events) de sus activos.</aside>
+</section>
+
+<section data-slide id="inactividad" class="footed">
+<div class="row" style="align-items:center;gap:24px"><p class="eyebrow">Inactividad dinámica</p></div>
+<h2>El bache se mide contra <span class="hl">el ritmo de cada usuario</span></h2>
+<div style="display:flex;flex-direction:column;gap:40px;margin-top:24px">
+<div class="row fade-in" style="align-items:center"><p style="width:460px;color:#F6F5FF">Opera todas las semanas</p><div style="width:107px;height:60px;background:#00FFB3;border-radius:10px"></div><p class="mono" style="font-size:30px;color:#00FFB3">~10 días sin operar ya es un bache</p></div>
+<div class="row fade-in d1" style="align-items:center"><p style="width:460px;color:#F6F5FF">Opera una vez por mes</p><div style="width:480px;height:60px;background:#00FFB3;border-radius:10px"></div><p class="mono" style="font-size:30px;color:#00FFB3">~45 días</p></div>
+<div class="row fade-in d2" style="align-items:center"><p style="width:460px;color:#C9C6FF">IOL hoy, igual para todos</p><div style="width:960px;height:60px;background:rgba(201,198,255,0.35);border-radius:10px"></div><p class="mono" style="font-size:30px;color:#C9C6FF">90 días</p></div>
+</div>
+<p class="fade-in d3" style="font-size:36px;color:#F6F5FF;margin-top:24px">Al muy activo lo detectamos semanas antes. Al que ya no operaba, no lo molestamos de más.</p>
+<p class="source">Respaldo: medir contra el ritmo de cada cliente rinde mejor cuando los clientes son muy distintos (Holtrop y Wieringa, 2023). Una regla simple de inactividad igualó o superó a modelos complejos en 60 conjuntos de datos (Artinger et al., 2018).</p>
+<aside>Para quien operaba todas las semanas, esperar 3 meses son 12 semanas perdidas antes de que alguien lo note. Proa compara cada usuario contra su propio ritmo base. Si preguntan “¿cómo definen inactivo?”: contra el ritmo de cada usuario, no un plazo fijo; la regla está definida y respaldada, todavía no está implementada. “¿Por qué reglas y no un modelo?”: es auditable y se explica en una línea (Artinger et al. 2018).</aside>
+</section>
+
+<section data-slide id="arquitectura-loop" style="gap:20px">
+<div class="row" style="align-items:flex-end;justify-content:space-between">
+<h2>Pro<span style="color:#00ffb3">a</span> evoluciona con tus operaciones</h2>
+<div class="row" style="gap:16px;align-items:center"><span class="tool">MCP de IOL</span><span class="rest">API REST de IOL</span></div>
+</div>
+<div class="row" style="gap:14px;align-items:stretch">
+<div class="col" style="width:432px">
+<p class="colhead">1 · Datos</p>
+<div class="blk fade-in"><h3>Snapshot de la cuenta</h3><div class="chips"><span class="rest">/balances</span><span class="rest">/positions</span><span class="rest">/activities</span><span class="rest">/operations</span><span class="rest">/bars</span><span class="rest">/quote</span></div></div>
+<div class="blk mcp fade-in d1" style="padding:18px 12px"><h3>Calendario</h3><p>Aguinaldo, trimestre, elecciones, resultados</p><div class="chips"><span class="tool">get_next_corporate_events</span></div></div>
+</div>
+<p class="flow">→</p>
+<div class="col" style="width:290px">
+<p class="colhead">2 · Decide</p>
+<div class="blk fade-in d1"><h3>Perfil</h3><p>5 dimensiones y arquetipo</p></div>
+<div class="blk fade-in d2"><h3>Watchers en código</h3><p>Plata parada, caída, suba y calendario</p></div>
+</div>
+<p class="flow">→</p>
+<div class="col" style="width:262px">
+<p class="colhead">3 · Habla</p>
+<div class="blk fade-in d2"><h3>Claude redacta</h3><p>Sin números inventados</p></div>
+<div class="blk fade-in d3"><h3>Telegram</h3><p>Aviso con botones</p></div>
+</div>
+<p class="flow">→</p>
+<div class="col" style="flex:1">
+<p class="colhead">4 · Actúa</p>
+<div class="blk mcp fade-in d3"><h3>Explicame más · 21 tools</h3><div class="chips"><span class="tool">get_portfolio</span><span class="tool">get_price_history</span></div></div>
+<div class="blk fade-in d3"><h3>Simular y hacerlo</h3><div class="chips"><span class="rest">/orders/estimate</span><span class="rest">/orders</span><span class="rest">/repos</span></div></div>
+<div class="blk mcp fade-in d4"><h3>Proteger</h3><div class="chips"><span class="tool">create_stop_loss_or_take_profit</span></div></div>
+</div>
+</div>
+<div class="row fade-in d4" style="gap:14px;align-items:stretch">
+<div class="col" style="width:432px;gap:6px"><p class="flow" style="font-size:36px">↑</p><div class="blk" style="border:2px dashed #00FFB3"><h3 style="font-size:26px">La operación cambia el snapshot</h3></div></div>
+<p class="flow">←</p>
+<div class="col" style="width:290px;gap:6px"><p class="flow" style="font-size:36px;width:24px;transform:translate(4px, 0);box-sizing:border-box">↑</p><div class="blk" style="border:2px dashed #00FFB3"><h3 style="font-size:26px">La respuesta ajusta el perfil</h3></div></div>
+<p class="flow">←</p>
+<div class="col" style="width:262px;justify-content:flex-end"><p class="mono" style="font-size:24px;color:#C9C6FF;text-align:center;padding-bottom:20px">próximo aviso más preciso</p></div>
+<p class="flow">←</p>
+<div class="col" style="flex:1;gap:6px"><p class="flow" style="font-size:36px">↓</p><div class="blk" style="border:2px dashed #00FFB3"><h3 style="font-size:26px">Lo que respondió y lo que operó</h3></div></div>
+</div>
+<aside>El loop cierra la personalización: cada aviso deja un dato. Si opera, cambia el snapshot de su cartera; si responde o dice “Ahora no” con motivo, se mueven las dimensiones del perfil. Borde punteado = feedback; operaciones en el simulador con confirmación. El siguiente aviso sale con umbrales y alternativas ajustados.</aside>
+</section>
+
+<section data-slide id="cierre" style="justify-content:center;gap:40px">
+<p class="eyebrow">Proa</p>
+<h2 style="font-size:120px;line-height:1.02">El asesor que hoy tienen solo las grandes cuentas.<br><span class="hl">Para todos.</span></h2>
+<p style="font-size:36px;color:#F6F5FF">Más usuarios operando en IOL, cada uno con su cartera y su perfil.</p>
+<aside>Cerrar mirando al jurado. Pausa después de “Para todos”.</aside>
+</section>
+
+<section data-slide id="demo" style="justify-content:center;gap:48px">
+<p class="eyebrow">Demo en vivo · Telegram</p>
+<h1 style="font-size:160px">Veámoslo <span class="hl">andar</span></h1>
+<div class="row" style="gap:28px">
+<div class="card" style="flex-direction:row;align-items:center;gap:24px"><div class="num">1</div><p style="color:#F6F5FF">Plata parada: colchón vs. cash de una venta</p></div>
+<div class="card" style="flex-direction:row;align-items:center;gap:24px"><div class="num">2</div><p style="color:#F6F5FF">Misma noticia de Google, dos perfiles</p></div>
+</div>
+<p class="mono" style="font-size:26px;color:#C9C6FF">Las tool calls del MCP de IOL se ven en pantalla, en vivo.</p>
+<aside>Pasar al celular proyectado. Si algo falla: video de backup. Las slides siguientes son respaldo de la demo.</aside>
+</section>
+
+</div>
+<div id="hud"></div>
+<script>
+const S=[...document.querySelectorAll('section[data-slide]')];let i=Math.max(0,Math.min(S.length-1,(parseInt(location.hash.slice(1))||1)-1));
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);document.getElementById('stage').style.transform=`translate(-50%,-50%) scale(${k})`;}
+function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,j)=>s.classList.toggle('on',j===i));document.getElementById('hud').textContent=(i+1)+' / '+S.length;history.replaceState(null,'','#'+(i+1));}
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key))show(i+1);if(['ArrowLeft','PageUp'].includes(e.key))show(i-1);if(e.key==='Home')show(0);if(e.key==='End')show(S.length-1);});
+addEventListener('click',e=>show(e.clientX>innerWidth/3?i+1:i-1));addEventListener('resize',fit);fit();show(i);
+</script>
+<!-- Exportado del deck "Proa · Pitch HackaIOL (borrador)". Flechas o clic para avanzar; Ctrl+P imprime una slide por página. -->
+</body></html>
