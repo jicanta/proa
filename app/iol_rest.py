@@ -52,21 +52,27 @@ class IOLRest:
         assert self._tok is not None
         return self._tok["access_token"]
 
-    def get(self, path: str, **params: Any) -> Any:
-        token, t0 = self.token(), time.time()
-        r = self._http.get(path, params=params, headers={"Authorization": f"Bearer {token}"})
-        trace.add("api", f"GET {path}", f"HTTP {r.status_code}", (time.time() - t0) * 1000)
+    def _send(self, method: str, path: str, **kwargs: Any) -> Any:
+        """Hace el pedido. Si IOL rechaza el token (venció antes de lo informado, o lo invalidó otro
+        inicio de sesión con la misma cuenta), vuelve a entrar y reintenta una vez."""
+        extra = kwargs.pop("headers", {})
+        r = None
+        for attempt in (1, 2):
+            token, t0 = self.token(), time.time()
+            r = self._http.request(method, path, headers={"Authorization": f"Bearer {token}", **extra}, **kwargs)
+            trace.add("api", f"{method} {path}", f"HTTP {r.status_code}" + (" · token rechazado: vuelvo a entrar" if r.status_code == 401 and attempt == 1 else ""),
+                      (time.time() - t0) * 1000)
+            if r.status_code == 401 and attempt == 1:
+                self._tok = None
+                continue
+            break
         if r.status_code >= 400:
-            raise IOLError(f"GET {path}: HTTP {r.status_code} {r.text[:300]}")
+            raise IOLError(f"{method} {path}: HTTP {r.status_code} {r.text[:300]}")
         return r.json().get("data")
 
+    def get(self, path: str, **params: Any) -> Any:
+        return self._send("GET", path, params=params)
+
     def post(self, path: str, body: dict[str, Any], idempotency_key: str | None = None) -> Any:
-        headers = {"Authorization": f"Bearer {self.token()}"}
-        if idempotency_key:
-            headers["X-Idempotency-Key"] = idempotency_key
-        t0 = time.time()
-        r = self._http.post(path, json=body, headers=headers)
-        trace.add("api", f"POST {path}", f"HTTP {r.status_code}", (time.time() - t0) * 1000)
-        if r.status_code >= 400:
-            raise IOLError(f"POST {path}: HTTP {r.status_code} {r.text[:300]}")
-        return r.json().get("data")
+        headers = {"X-Idempotency-Key": idempotency_key} if idempotency_key else {}
+        return self._send("POST", path, json=body, headers=headers)
