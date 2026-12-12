@@ -14,7 +14,7 @@ import re
 
 import anthropic
 
-from app import fmt
+from app import fmt, trace
 from app.events import Event
 from app.profile import Profile
 from app.universe import CATEGORY_LABEL
@@ -293,6 +293,8 @@ def polish(template: str, profile: Profile, allowed_symbols: set[str]) -> str:
     """Reescribe con Claude. Si algo falla o no pasa la validación, devuelve la plantilla."""
     if os.environ.get("PROA_LLM", "on") == "off":
         return template
+    import time as _time
+    t0 = _time.time()
     perfil = (f"Perfil: {profile.archetype}. Conocimiento {profile.conocimiento:.1f} de 3. "
               f"Temperamento {profile.temperamento:.0f} de 100 (0 = nervioso, 100 = aguanta todo).")
     try:
@@ -314,9 +316,12 @@ def polish(template: str, profile: Profile, allowed_symbols: set[str]) -> str:
         return template
     text = "\n".join(b.text for b in response.content if b.type == "text").strip()
     problem = validate(template, text, allowed_symbols)
+    ms = (_time.time() - t0) * 1000
     if problem or not text:
         log.warning("Texto de Claude rechazado (%s): va la plantilla", problem or "vacío")
+        trace.add("claude", "Redactó el aviso → RECHAZADO por el validador", f"{problem or 'vacío'}; se envía la plantilla", ms)
         return template
+    trace.add("claude", "Redactó el aviso → validado", "sin números, activos ni recomendaciones agregados", ms)
     return text
 
 
@@ -374,6 +379,7 @@ def chat(context: str, profile: Profile, history: list[dict[str, str]], question
             for block in response.content:
                 if block.type == "mcp_tool_use":
                     used.append(block.name)
+                    trace.add("mcp", block.name, "la eligió Claude para responder en el chat")
                 if block.type in TOOL_BLOCKS:
                     text = ""  # lo que dijo antes de consultar no es la respuesta
                 elif block.type == "text":
@@ -391,6 +397,7 @@ def chat(context: str, profile: Profile, history: list[dict[str, str]], question
     text = text.strip()
     if DISCLAIMER not in text:
         text = f"{text}\n\n{DISCLAIMER}"
+    trace.add("claude", "Respondió en el chat", f"{len(used)} consulta(s) al MCP de IOL" if used else "con el contexto de la cuenta")
     if used:
         text += "\n\n🔎 Consulté en IOL (MCP): " + ", ".join(dict.fromkeys(used))
     return text

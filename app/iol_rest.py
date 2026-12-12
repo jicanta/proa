@@ -12,6 +12,8 @@ from typing import Any
 
 import httpx
 
+from app import trace
+
 API = os.environ.get("IOL_API_URL", "https://api.iolinversiones.com")
 
 
@@ -28,7 +30,9 @@ class IOLRest:
         self._http = httpx.Client(base_url=API, timeout=20)
 
     def _auth(self, body: dict[str, str]) -> None:
+        t0 = time.time()
         r = self._http.post("/auth/token", json=body)
+        trace.add("api", "POST /auth/token", f"sesión · HTTP {r.status_code}", (time.time() - t0) * 1000)
         if r.status_code >= 400:
             # Sin el body: puede tener detalles de la cuenta. Solo el status.
             raise IOLError(f"auth falló: HTTP {r.status_code}")
@@ -49,7 +53,9 @@ class IOLRest:
         return self._tok["access_token"]
 
     def get(self, path: str, **params: Any) -> Any:
-        r = self._http.get(path, params=params, headers={"Authorization": f"Bearer {self.token()}"})
+        token, t0 = self.token(), time.time()
+        r = self._http.get(path, params=params, headers={"Authorization": f"Bearer {token}"})
+        trace.add("api", f"GET {path}", f"HTTP {r.status_code}", (time.time() - t0) * 1000)
         if r.status_code >= 400:
             raise IOLError(f"GET {path}: HTTP {r.status_code} {r.text[:300]}")
         return r.json().get("data")
@@ -58,7 +64,9 @@ class IOLRest:
         headers = {"Authorization": f"Bearer {self.token()}"}
         if idempotency_key:
             headers["X-Idempotency-Key"] = idempotency_key
+        t0 = time.time()
         r = self._http.post(path, json=body, headers=headers)
+        trace.add("api", f"POST {path}", f"HTTP {r.status_code}", (time.time() - t0) * 1000)
         if r.status_code >= 400:
             raise IOLError(f"POST {path}: HTTP {r.status_code} {r.text[:300]}")
         return r.json().get("data")

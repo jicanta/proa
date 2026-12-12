@@ -21,7 +21,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-from app import actions, benchmarks, calendar_events, fmt, iol_mcp, personas
+from app import actions, benchmarks, calendar_events, fmt, iol_mcp, personas, trace
 from app.channels.telegram import Buttons, Telegram, TelegramError
 from app.engine import detect
 from app.events import Action, Event, Urgency
@@ -121,11 +121,14 @@ class Bot:
             return
         try:
             self.tg.send(self.state.chat_id, text, buttons)
+            trace.add("telegram", "Mensaje enviado", text.replace("\n", " ")[:90] + (f" · {sum(len(r) for r in buttons)} botones" if buttons else ""))
         except TelegramError as e:
             log.error("No se pudo enviar: %s", e)
 
     def send_event(self, event: Event, snap: Snapshot) -> None:
         st = self.state
+        trace.add("regla", f"Regla cumplida: {event.kind.replace('_', ' ')}",
+                  f"{event.facts.get('symbol') or event.facts.get('tipo') or ''} · impacto {fmt.money(event.impact_ars)} · perfil {st.profile.archetype}")
         template = render(event, st.profile, st.concepts_seen)
         text = polish(template, st.profile, allowed_symbols(snap))
         st.events[event.id] = event
@@ -214,6 +217,7 @@ class Bot:
             if st.persona:  # con una persona demo, el escenario habla de su activo
                 events.sort(key=lambda e: e.facts.get("symbol") != personas.SYMBOL)
             if not events:
+                trace.add("regla", "Regla NO cumplida: Proa no escribe", f"{label} · perfil {st.profile.archetype}")
                 st.audit("sin_aviso", escenario=name, perfil=st.profile.archetype)
                 st.save()
                 if name in ("caida", "suba") and not snap.positions:
@@ -279,6 +283,7 @@ class Bot:
     def _on_message(self, msg: dict[str, Any]) -> None:
         st, text = self.state, msg["text"].strip()
         chat_id = msg["chat"]["id"]
+        trace.add("usuario", "Escribió", text[:70])
         if text.startswith("/start"):
             st.chat_id = chat_id
             st.answers, st.persona = {}, None
@@ -328,6 +333,7 @@ class Bot:
 
     def _on_callback(self, cq: dict[str, Any]) -> None:
         st = self.state
+        trace.add("usuario", "Tocó un botón", cq.get("data", "").split(":")[-1].replace("_", " "))
         self.tg.answer(cq["id"])
         if st.chat_id is None:
             st.chat_id = cq["message"]["chat"]["id"]
@@ -589,6 +595,7 @@ class Bot:
                      "Puede ser que no tengas ese activo o ese saldo en la cuenta del simulador.")
             return
         self._snap = None
+        trace.add("orden", "Ejecutada en el simulador de IOL, con confirmación del usuario", op["summary"].split("\n")[0])
         st.audit("ejecutada", resumen=op["summary"])
         self.say(f"✅ Hecho en el simulador de IOL.\n\n{op['summary']}\n\n{self._profile_line()}")
 

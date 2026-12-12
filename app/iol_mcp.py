@@ -197,6 +197,15 @@ def list_tools(interactive: bool = False) -> list[dict[str, Any]]:
 
 def call_tool(name: str, arguments: dict[str, Any] | None = None) -> str:
     """Llama una tool del MCP y devuelve su resultado como texto."""
+    from app import trace
+    t0 = time.time()
+    try:
+        return _call_tool(name, arguments)
+    finally:
+        trace.add("mcp", name, "tool del MCP de IOL", (time.time() - t0) * 1000)
+
+
+def _call_tool(name: str, arguments: dict[str, Any] | None = None) -> str:
     async def fn(session: ClientSession) -> str:
         result = await session.call_tool(name, arguments or {})
         parts = [getattr(block, "text", "") for block in getattr(result, "content", [])]

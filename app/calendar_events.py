@@ -66,6 +66,8 @@ def _earnings(symbol: str) -> list[CalendarItem]:
     r = httpx.get(f"https://api.nasdaq.com/api/analyst/{symbol}/earnings-date", timeout=8,
                   headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
     day = parse_earnings((r.json().get("data") or {}).get("reportText", ""))
+    from app import trace
+    trace.add("externo", f"Nasdaq · fecha de resultados de {symbol}", day.isoformat() if day else "sin fecha")
     return [CalendarItem(day=day, kind="resultados", symbol=symbol, detail="fecha estimada")] if day else []
 
 

@@ -59,6 +59,8 @@ def fetch() -> list[RateQuote]:
             last = http.get(f"{API}/ultimo").json()
             previous = http.get(f"{API}/penultimo").json()
         _cache = (time.time(), compute(last, previous))
+        from app import trace
+        trace.add("externo", "CAFCI · rendimiento de fondos de dinero", f"{len(_cache[1])} entidades (vía ArgentinaDatos)")
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
         log.warning("Sin tasas de referencia (%s)", type(e).__name__)
         _cache = (time.time() - TTL + 300, _cache[1])  # reintenta en 5 minutos

@@ -237,8 +237,10 @@ with TestClient(web.app) as client:
     page = client.get("/")
     check("panel: carga con perfil, personas y caídas reales", page.status_code == 200 and "Sofi" in page.text
           and "bajó" in page.text and "Perfil" in page.text)
-    page = client.post("/scenario", data={"name": "plata_parada"}, follow_redirects=True)
+    page = client.post("/scenario", data={"name": "plata_parada"})
     check("panel: disparar un escenario manda el aviso", "Enviado" in page.text and len(web.bot.tg.sent) == 1)
+    kinds = {e["kind"] for e in client.get("/api/state?after=0").json()["feed"]}
+    check("panel: la actividad en vivo muestra API, regla, Claude y Telegram", {"api", "regla", "claude", "telegram"} <= kinds, sorted(kinds))
 
 failed = [name for name, ok in results if not ok]
 print(f"\n===== {len(results) - len(failed)}/{len(results)} verificaciones OK en {time.time() - t_start:.0f}s =====")

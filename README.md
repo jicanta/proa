@@ -79,7 +79,7 @@ uv run uvicorn app.web:app --port 8000
 ```
 
 1. En Telegram, abrí tu bot y mandale `/start`. Aceptá el aviso inicial y respondé las 4 preguntas.
-2. Abrí el panel de operador en http://localhost:8000.
+2. Abrí el panel en http://localhost:8000. A la derecha se ve en vivo cada llamada a la API de IOL, al MCP y a Claude.
 3. En el panel:
    - **"⏩ Pasan 5 días con la plata quieta"** → llega el aviso de plata parada. Probá *Simular* y *Hacerlo*.
    - Elegí **Sofi 💎** o **Tomi ⚡** y tocá **"⏩ Caída real de GOOGL"** → cada uno recibe un mensaje distinto, con las mismas opciones.
@@ -144,7 +144,8 @@ app/
   actions.py       estimar y ejecutar en el simulador
   bot.py           flujos de Telegram · channels/telegram.py
   personas.py      personas demo sobre precios reales
-  web.py           panel de operador, vista de impacto y arranque
+  web.py           panel en vivo (controles, perfil, impacto y actividad) y arranque
+  trace.py         traza de lo que hace Proa por dentro, para el panel
 tests/             52 tests
 scripts/           prueba de punta a punta (e2e_live.py), pruebas de conexión con IOL y preparación de la cuenta
 docs/              investigación, bases del evento y pitch
