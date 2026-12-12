@@ -405,8 +405,24 @@ class Bot:
                    ("50%", f"am:{event.id}:r{symbol}:50")]])
 
     def _cb_floor(self, event: Event, pct: float) -> None:
-        symbol, price = event.facts["symbol"], float(event.facts["precio_hoy"])
-        floor = round(price * (1 - pct / 100), 2)
+        symbol = event.facts["symbol"]
+        position = next((p for p in self.real_snapshot().positions if p.symbol == symbol), None)
+        price = position.last_price if position else float(event.facts["precio_hoy"])
+        floor = round(round(price * (1 - pct / 100) / 0.05) * 0.05, 2)  # IOL exige múltiplos de $0,05
+        if position and iol_mcp.authorized():
+            qty = int(position.quantity)
+            pid = uuid.uuid4().hex[:8]
+            summary = (f"Stop loss en {symbol}: si el precio baja a {fmt.money(floor)} ({fmt.pct(pct / 100, 0)} abajo de hoy), "
+                       f"IOL vende tus {qty} unidades al mejor precio disponible.")
+            self.state.pending[pid] = {"event": event.id, "kind": event.kind, "summary": summary,
+                                       "legs": [{"type": "stop_loss", "symbol": symbol, "trigger": floor, "quantity": qty}]}
+            self.say(f"Revisá antes de confirmar:\n\n{summary}\n\nSe crea en el simulador de IOL y lo podés borrar cuando quieras.",
+                     [[("✅ Confirmar", f"ok:{pid}"), ("Cancelar", f"ko:{pid}")]])
+            return
+        self._watch_floor(symbol, floor)
+
+    def _watch_floor(self, symbol: str, floor: float) -> None:
+        """Plan B sin MCP: Proa vigila el precio y avisa; no vende nada."""
         self.state.floors[symbol] = floor
         self.state.audit("piso", symbol=symbol, piso=floor)
         self.say(f"Hecho. Si {symbol} baja de {fmt.money(floor)}, te escribo en el momento con las opciones. "
@@ -492,7 +508,14 @@ class Bot:
             return
         try:
             for leg in op["legs"]:
-                if leg["type"] == "caucion":
+                if leg["type"] == "stop_loss":
+                    if not actions.trading_enabled():
+                        raise IOLError("Ejecución deshabilitada: falta PROA_TRADING=simulador")
+                    iol_mcp.call_tool("create_stop_loss_or_take_profit", {
+                        "asset": leg["symbol"], "market": "BCBA", "type": "stop_loss",
+                        "trigger_price": leg["trigger"], "quantity": leg["quantity"]})
+                    st.profile.update("temperamento", 60)
+                elif leg["type"] == "caucion":
                     actions.place_caucion(self.iol, leg["amount"])
                     st.invested_ars += leg["amount"]
                     st.profile.update("liquidez", 20)
@@ -504,7 +527,7 @@ class Bot:
                         st.profile.update("temperamento", leg["temp"])
                     if leg.get("reserve"):
                         st.reserved_ars += leg.get("amount", 0)
-        except IOLError as e:
+        except (IOLError, iol_mcp.McpError, iol_mcp.NotAuthorized) as e:
             log.error("Operación rechazada: %s", e)
             st.audit("rechazada", resumen=op["summary"], error=str(e)[:200])
             self.say("IOL rechazó la operación, así que no se ejecutó. "

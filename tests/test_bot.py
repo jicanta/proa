@@ -74,6 +74,7 @@ def bot(tmp_path, monkeypatch):
     monkeypatch.setenv("PROA_TRADING", "simulador")
     monkeypatch.setattr("app.bot.chat", lambda *a, **k: "explicación de prueba")
     monkeypatch.setattr("app.iol_mcp.access_token", lambda: None)
+    monkeypatch.setattr("app.iol_mcp.authorized", lambda: False)
     b = Bot(FakeTelegram(), FakeIOL())
     b.handle({"message": {"text": "/start", "chat": {"id": 7}}})
     return b
@@ -182,7 +183,21 @@ def test_piso_de_precio_se_guarda(bot):
     bot.run_scenario("suba")
     tap(bot, next(d for d in bot.tg.last[1] if d.endswith(":asegurar")))
     tap_label(bot, "fl:")  # 5% abajo
-    assert bot.state.floors == {"GOOGL": 134.33}  # 5% abajo del último precio (141,40)
+    assert bot.state.floors == {"GOOGL": 133.0}  # 5% abajo del precio real de la posición (140)
+
+
+def test_con_mcp_proteger_crea_un_stop_loss_real(bot, monkeypatch):
+    calls = []
+    monkeypatch.setattr("app.iol_mcp.authorized", lambda: True)
+    monkeypatch.setattr("app.iol_mcp.call_tool", lambda name, args=None: calls.append((name, args)) or "{}")
+    bot.set_persona("tomi")
+    bot.run_scenario("caida")
+    tap(bot, next(d for d in bot.tg.last[1] if d.endswith(":proteger")))
+    tap(bot, bot.tg.last[1][1])  # 10% abajo
+    assert calls == []  # nada se crea sin confirmar
+    tap_label(bot, "ok:")
+    assert calls == [("create_stop_loss_or_take_profit", {"asset": "GOOGL", "market": "BCBA", "type": "stop_loss",
+                                                          "trigger_price": 126.0, "quantity": 119})]
 
 
 def test_sin_trading_habilitado_no_se_ejecuta(bot, monkeypatch):

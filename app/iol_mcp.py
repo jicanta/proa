@@ -46,6 +46,17 @@ class NotAuthorized(RuntimeError):
     pass
 
 
+class McpError(RuntimeError):
+    """Una tool del MCP devolvió error, o la conexión falló."""
+
+
+def _unwrap(e: BaseException) -> BaseException:
+    """El SDK corre sobre grupos de tareas: el error real viene envuelto en un ExceptionGroup."""
+    while isinstance(e, BaseExceptionGroup) and e.exceptions:
+        e = e.exceptions[0]
+    return e
+
+
 class FileStorage(TokenStorage):
     """Tokens y datos del cliente OAuth en un JSON local."""
 
@@ -146,15 +157,24 @@ async def _with_session(fn: Any, interactive: bool = False) -> Any:
 
 def _run(coro: Any) -> Any:
     """Corre una corrutina desde código síncrono, aunque ya haya un loop en este hilo."""
+    def run() -> Any:
+        try:
+            return asyncio.run(coro)
+        except BaseException as e:
+            inner = _unwrap(e)
+            if isinstance(inner, (NotAuthorized, McpError)):
+                raise inner from None
+            raise McpError(f"{type(inner).__name__}: {str(inner)[:200]}") from None
+
     try:
         asyncio.get_running_loop()
     except RuntimeError:
-        return asyncio.run(coro)
+        return run()
     box: dict[str, Any] = {}
 
     def worker() -> None:
         try:
-            box["value"] = asyncio.run(coro)
+            box["value"] = run()
         except BaseException as e:  # se relanza en el hilo que llamó
             box["error"] = e
 
@@ -181,7 +201,7 @@ def call_tool(name: str, arguments: dict[str, Any] | None = None) -> str:
         parts = [getattr(block, "text", "") for block in getattr(result, "content", [])]
         text = "\n".join(p for p in parts if p)
         if getattr(result, "is_error", False) or getattr(result, "isError", False):
-            raise RuntimeError(f"{name}: {text[:300]}")
+            raise McpError(f"{name}: {text[:300]}")
         return text
     return _run(_with_session(fn))
 
