@@ -67,11 +67,11 @@ def the_bot() -> Bot:
     return bot
 
 
-def _bar(label: str, value: float, top: float = 100) -> str:
-    width = max(0, min(100, value / top * 100))
-    shown = f"{value:.1f}" if top <= 3 else f"{value:.0f}"
+def _bar(label: str, value: float) -> str:
+    """Todas las dimensiones se muestran de 0 a 100."""
+    width = max(0, min(100, value))
     return (f'<div class="dim"><span>{label}</span><div class="track"><div class="fill" style="width:{width:.0f}%"></div></div>'
-            f"<b>{shown}</b></div>")
+            f"<b>{value:.0f}</b></div>")
 
 
 STYLE = """
@@ -136,8 +136,8 @@ def panel() -> str:
 <form method="post" action="/tick"><button>Revisar la cuenta ahora</button></form>
 <p class="mute">Las caídas son reales: salen del historial de precios de IOL.</p></div>
 <div class="card"><h2>Perfil · {html.escape(p.archetype)}</h2>
-{_bar("riesgo", p.riesgo)}{_bar("temperamento", p.temperamento)}{_bar("conocimiento", p.conocimiento, 3)}{_bar("liquidez", p.liquidez)}{_bar("rotación", p.rotacion)}
-<p class="mute">Temperamento: 0 = nervioso, 100 = aguanta todo. Cambia con cada respuesta.</p></div>
+{_bar("riesgo", p.riesgo)}{_bar("temperamento", p.temperamento)}{_bar("conocimiento", p.conocimiento / 3 * 100)}{_bar("liquidez", p.liquidez)}{_bar("rotación", p.rotacion)}
+<p class="mute">Todo de 0 a 100. Temperamento: 0 = nervioso, 100 = aguanta todo. Cambia con cada respuesta.</p></div>
 <div class="card"><h2>Impacto</h2><div class="kpis">
 <div><span class="big">{len(st.concepts_seen)}</span><small>de {len(CONCEPTS)} conceptos aprendidos</small></div>
 <div><span class="big">{fmt.money(st.invested_ars)}</span><small>puestos a rendir</small></div>

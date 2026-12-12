@@ -166,7 +166,10 @@ class Bot:
             if not events:
                 st.audit("sin_aviso", escenario=name, perfil=st.profile.archetype)
                 st.save()
-                return f"Escenario {label}: para este perfil ({st.profile.archetype}) Proa no manda aviso."
+                if name != "plata_parada" and not snap.positions:
+                    return ("La cuenta real del simulador no tiene posiciones, así que no hay caída ni suba que avisar. "
+                            "Elegí a Sofi o a Tomi para este escenario.")
+                return f"Escenario {label}: para este perfil ({st.profile.archetype}) Proa decide no mandar aviso."
             self.send_event(events[0], snap)
             return f"Enviado: {label}."
 
@@ -203,8 +206,9 @@ class Bot:
 
     def _profile_line(self) -> str:
         p = self.state.profile
-        return (f"Tu perfil ahora: {p.archetype}\nriesgo {p.riesgo:.0f}/100 · temperamento {p.temperamento:.0f}/100 · "
-                f"conocimiento {p.conocimiento:.1f}/3 · liquidez {p.liquidez:.0f}/100 · rotación {p.rotacion:.0f}/100")
+        return (f"Tu perfil ahora: {p.archetype}\n"
+                f"riesgo {p.riesgo:.0f} · temperamento {p.temperamento:.0f} · conocimiento {p.conocimiento / 3 * 100:.0f} · "
+                f"liquidez {p.liquidez:.0f} · rotación {p.rotacion:.0f}\n(todo de 0 a 100)")
 
     # --- Entrada ---------------------------------------------------------------------
 
