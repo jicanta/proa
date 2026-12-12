@@ -1,0 +1,215 @@
+"""Redactor: convierte un Evento en el mensaje que lee el usuario.
+
+Dos pasos:
+1. `render`: plantilla determinística. Todos los números salen de `event.facts` (los calculó el código).
+2. `polish`: Claude reescribe la plantilla con el tono del perfil. Antes de enviar se valida en código
+   que no haya agregado números ni activos. Si falla la validación o la API, se manda la plantilla.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import re
+
+import anthropic
+
+from app import fmt
+from app.events import Event
+from app.profile import Profile
+from app.universe import CATEGORY_LABEL
+
+log = logging.getLogger("proa.writer")
+MODEL = os.environ.get("PROA_MODEL", "claude-opus-5-5")
+DISCLAIMER = "Info educativa, no es asesoramiento."
+
+# Glosario vivo: cada concepto en versión simple (nivel bajo) y técnica (nivel alto).
+CONCEPTS = {
+    "inflacion_y_tasa": (
+        "📘 Caución: le prestás tu plata a otro inversor por un plazo corto (desde 1 día), con garantía "
+        "del mercado, y te la devuelve con intereses. Es como un plazo fijo cortito.",
+        "📘 Caución colocadora: préstamo de corto plazo garantizado por BYMA. La TNA se fija al concertar "
+        "y cobrás capital más interés al vencimiento.",
+    ),
+    "volatilidad": (
+        "📘 Volatilidad: es cuánto sube y baja un precio. Una acción puede caer fuerte en una semana sin "
+        "que la empresa haya cambiado. Perdés plata de verdad solo si vendés.",
+        "📘 Volatilidad: dispersión de los retornos. Una caída dentro del rango histórico del activo no "
+        "dice nada nuevo sobre su valor.",
+    ),
+    "toma_de_ganancias": (
+        "📘 Tomar ganancia: vender una parte de algo que subió, para que esa ganancia sea plata tuya "
+        "y no solo un número en la pantalla.",
+        "📘 Rebalanceo: vender parte de lo que más subió para volver a los pesos objetivo de la cartera. "
+        "Realiza ganancia y baja la concentración.",
+    ),
+    "costo_de_oportunidad": (
+        "📘 Costo de oportunidad: lo que dejás de ganar por tener la plata quieta.",
+        "📘 Costo de oportunidad: rendimiento de la mejor alternativa de riesgo similar que no se tomó.",
+    ),
+}
+
+
+def _concept(event: Event, profile: Profile, seen: list[str]) -> str:
+    if not event.concept or event.concept in seen or event.concept not in CONCEPTS:
+        return ""
+    simple, technical = CONCEPTS[event.concept]
+    return technical if profile.conocimiento >= 2 else simple
+
+
+def _plata_parada(f: dict) -> str:
+    if f["moneda"] == "USD":
+        return (f"💵 Tenés {fmt.usd(f['monto'])} sin invertir que vienen de tus propias inversiones "
+                "(dividendos, vencimientos o ventas). No son tus dólares de ahorro: es plata que ya "
+                "tenías trabajando y quedó quieta.")
+    monto, perdida = fmt.money(f["monto"]), fmt.money(f["perdida_mensual"])
+    if f["tipo"] == "suave":
+        head = (f"💸 Te quedaron {monto} sin invertir hace {f['dias']} días. Es poco, pero no estás "
+                f"aprovechando el 100% de tu plata: pierde unos {perdida} por mes contra la inflación.")
+    else:
+        head = (f"💸 Tenés {monto} sin invertir hace {f['dias_habiles']} días hábiles.\n\n"
+                f"Con una inflación de {fmt.pct(f['inflacion_mensual'])} mensual, esa plata pierde unos "
+                f"{perdida} de poder de compra por mes.")
+    lines = [head]
+    for o in f.get("opciones", [])[:2]:
+        gana = o["ganancia_mensual"]
+        cubre = gana / f["perdida_mensual"] if f["perdida_mensual"] else 0
+        verdict = ("le gana a la inflación" if cubre >= 1
+                   else f"no le gana a la inflación, pero recupera el {fmt.pct(cubre, 0)} de lo que hoy perdés")
+        lines.append(f"{o['label']}: hoy paga {fmt.pct(o['tna'])} anual. Serían unos {fmt.money(gana)} "
+                     f"por mes: {verdict}.")
+    return "\n\n".join(lines)
+
+
+def _antipanico(f: dict, profile: Profile) -> str:
+    s = f["symbol"]
+    lines = [f"📉 {s} cayó {fmt.pct(abs(f['caida']))} desde el {fmt.day(f['desde'])}. En tu cartera son "
+             f"unos {fmt.money(f['perdida_ars'])} menos"
+             + (f" ({fmt.pct(f['impacto_cartera'])} del total)." if f.get("impacto_cartera") else ".")]
+    n, r = f["caidas_parecidas_3a"], f["recuperadas"]
+    if n:
+        rec = f", en unos {f['dias_promedio_recuperacion']} días en promedio" if f.get("dias_promedio_recuperacion") else ""
+        lines.append(f"En los últimos 3 años {s} tuvo {n} caídas parecidas y se recuperó de {r}{rec}.")
+    else:
+        lines.append(f"En los últimos 3 años {s} no tuvo una caída así de fuerte: es un movimiento fuera de lo común.")
+    if f.get("historia_propia"):
+        h = f["historia_propia"][-1]
+        hizo = "vendiste" if h["vendio"] else "no vendiste"
+        desde = f" Desde ese día el precio hizo {fmt.pct(h['variacion_desde_entonces'])}." if h.get("variacion_desde_entonces") is not None else ""
+        lines.append(f"Ya te pasó: en la caída del {fmt.day(h['fecha'])} {hizo}.{desde}")
+    if profile.temperamento >= 60:
+        lines.append("Vos solés aguantar estas caídas. No hace falta hacer nada, pero estas son tus opciones.")
+    elif profile.temperamento < 40:
+        lines.append("Sé que estas caídas te ponen nervioso. Antes de vender, mirá las opciones.")
+    return "\n\n".join(lines)
+
+
+def _anti_euforia(f: dict) -> str:
+    s = f["symbol"]
+    lines = [f"🚀 {s} subió {fmt.pct(f['ganancia_pct'])} desde que la compraste: vas ganando "
+             f"{fmt.money(f['ganancia_ars'])}.",
+             f"Hoy pesa {fmt.pct(f['peso_hoy'], 0)} de lo que tenés invertido (cuando la compraste era "
+             f"{fmt.pct(f['peso_al_comprar'], 0)}). Si se da vuelta, te pega más que antes."]
+    dests = []
+    for d in f.get("destinos", []):
+        ej = f" (por ejemplo {', '.join(d['examples'])})" if d["examples"] else ""
+        dests.append(f"• {CATEGORY_LABEL.get(d['category'], d['category'])}{ej}. {d['reason']}")
+    if dests:
+        lines.append("Si querés rotar una parte, según tu cartera y tu perfil estas opciones tienen sentido:\n" + "\n".join(dests))
+    return "\n\n".join(lines)
+
+
+def render(event: Event, profile: Profile, seen: list[str]) -> str:
+    """Plantilla determinística. Es también el plan B si Claude no está disponible."""
+    f = event.facts
+    if event.kind == "plata_parada":
+        body = _plata_parada(f)
+    elif event.kind == "antipanico":
+        body = _antipanico(f, profile)
+    elif event.kind == "anti_euforia":
+        body = _anti_euforia(f)
+    else:
+        body = str(f.get("texto", ""))
+    parts = [body, _concept(event, profile, seen), DISCLAIMER]
+    return "\n\n".join(p for p in parts if p)
+
+
+def render_profile(profile: Profile) -> str:
+    lines = ["👋 Ya te conozco un poco. Miré tu historial en IOL:"]
+    lines += [f"• {e}" for e in profile.evidence[:3]] or ["• Todavía no tenés historia: voy a ir aprendiendo de lo que hagas."]
+    lines.append(f"Para mí sos: {profile.archetype}")
+    lines.append("¿Te describe bien?")
+    return "\n\n".join(lines)
+
+
+# --- Claude ------------------------------------------------------------------------
+
+NUM = re.compile(r"\d[\d.,]*\d|\d")
+TICKER = re.compile(r"\b[A-Z]{3,5}\d{0,2}D?\b")
+NOT_TICKERS = {"IOL", "FCI", "TNA", "BYMA", "USD", "ARS", "CNV", "MEP", "ETF", "FANG", "CEDEAR", "MERVAL"}
+
+
+def _numbers(text: str) -> set[str]:
+    return {m.strip(".,") for m in NUM.findall(text)}
+
+
+def validate(original: str, rewritten: str, allowed_symbols: set[str]) -> str | None:
+    """Devuelve el motivo del rechazo, o None si el texto es seguro para enviar."""
+    extra = _numbers(rewritten) - _numbers(original)
+    if extra:
+        return f"números que no están en los datos: {sorted(extra)}"
+    tickers = {t for t in TICKER.findall(rewritten) if t not in NOT_TICKERS}
+    unknown = tickers - allowed_symbols - {t for t in TICKER.findall(original)}
+    if unknown:
+        return f"activos fuera del universo curado: {sorted(unknown)}"
+    if DISCLAIMER not in rewritten:
+        return "falta el disclaimer"
+    return None
+
+
+SYSTEM = """Sos Proa, un asistente de inversiones de IOL que le escribe primero al usuario por chat.
+Te paso un mensaje ya armado con datos verificados. Reescribilo para esta persona.
+
+Reglas, sin excepción:
+- Español rioplatense, cálido y directo. Como un amigo que sabe de finanzas, no como un banco.
+- No agregues ni cambies ningún número, fecha, porcentaje ni nombre de activo: usá solo los del mensaje.
+- No recomiendes comprar ni vender nada puntual: describí opciones.
+- No prometas rendimientos.
+- Conservá los emojis iniciales, el bloque que empieza con 📘 si existe y la línea final "Info educativa, no es asesoramiento."
+- Máximo 9 líneas. Texto plano, sin markdown.
+
+Adaptá el tono al perfil:
+- Conocimiento bajo: frases simples, sin jerga. Conocimiento alto: más preciso y más corto.
+- Temperamento nervioso: tranquilizá primero. Holder: andá al grano.
+Devolvé solo el mensaje final."""
+
+
+def polish(template: str, profile: Profile, allowed_symbols: set[str]) -> str:
+    """Reescribe con Claude. Si algo falla o no pasa la validación, devuelve la plantilla."""
+    if os.environ.get("PROA_LLM", "on") == "off":
+        return template
+    perfil = (f"Perfil: {profile.archetype}. Conocimiento {profile.conocimiento:.1f} de 3. "
+              f"Temperamento {profile.temperamento:.0f} de 100 (0 = nervioso, 100 = aguanta todo).")
+    try:
+        client = anthropic.Anthropic()
+        response = client.beta.messages.create(
+            model=MODEL,
+            max_tokens=8000,
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+            output_config={"effort": "low"},
+            system=SYSTEM,
+            messages=[{"role": "user", "content": f"{perfil}\n\nMensaje a reescribir:\n\n{template}"}],
+        )
+    except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:
+        log.warning("Claude no disponible (%s): va la plantilla", type(e).__name__)
+        return template
+    if response.stop_reason == "refusal":
+        log.warning("Claude rechazó el pedido: va la plantilla")
+        return template
+    text = "\n".join(b.text for b in response.content if b.type == "text").strip()
+    problem = validate(template, text, allowed_symbols)
+    if problem or not text:
+        log.warning("Texto de Claude rechazado (%s): va la plantilla", problem or "vacío")
+        return template
+    return text
