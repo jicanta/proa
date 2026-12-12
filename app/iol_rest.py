@@ -53,3 +53,12 @@ class IOLRest:
         if r.status_code >= 400:
             raise IOLError(f"GET {path}: HTTP {r.status_code} {r.text[:300]}")
         return r.json().get("data")
+
+    def post(self, path: str, body: dict[str, Any], idempotency_key: str | None = None) -> Any:
+        headers = {"Authorization": f"Bearer {self.token()}"}
+        if idempotency_key:
+            headers["X-Idempotency-Key"] = idempotency_key
+        r = self._http.post(path, json=body, headers=headers)
+        if r.status_code >= 400:
+            raise IOLError(f"POST {path}: HTTP {r.status_code} {r.text[:300]}")
+        return r.json().get("data")
