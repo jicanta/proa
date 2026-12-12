@@ -138,11 +138,17 @@ Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirl
 **🎯 Objetivo principal (norte del producto)**: **reducir los baches de inactividad**, los períodos en que el usuario no mira su cuenta porque la bolsa no le llama la atención. A un usuario activo no hace falta avisarle tanto; a uno inactivo, sí. Encaja con el dato del pitch: más del 95% de las cuentas están dormidas.
 
 **Presupuesto diario de avisos**: depende del **perfil** y del **día**.
-- Usuario **activo** → presupuesto bajo. Usuario en **bache** → presupuesto más alto y umbrales más sensibles. ❓ Falta definir "bache".
-- **Días de mercado extremo** (tipo "black monday") → **no hay límite**. ❓ Falta definir "extremo".
-- **Momentos de calendario con más avisos** (❓ alcance en la próxima ronda):
+- Usuario **activo** → presupuesto bajo. Usuario en **bache** → presupuesto más alto.
+- **Bache = relativo al ritmo propio del usuario.** Se mide como días sin operar (`get_activities`) ni interactuar con Proa, comparados con su intervalo habitual: si suele hacerlo cada semana, 10 días ya es bache; si lo hace una vez por mes, recién a los ~45 días. El MCP no muestra logins a la app.
+- **Cómo reactiva Proa a alguien en bache**:
+  - **"Mientras no mirabas..."**: lo que pasó con su cartera durante el bache.
+  - **Momento de calendario** como excusa para escribir.
+  - **Algo para aprender**, conectado con su cartera.
+  - **Noticias de geopolítica** relevantes para sus activos (búsqueda web de Claude, con fuente).
+- **Días de mercado extremo** (tipo "black monday") → **no hay límite**. Día extremo = **MERVAL o S&P 500 caen ≥ 5% en el día**, o el riesgo país sube fuerte.
+- **Momentos de calendario con más avisos** (todos entran en el MVP):
   - **Aguinaldo**: el SAC se paga hasta el 30/6 (con plazo hasta los primeros días hábiles de julio) y el 18/12. ⚠️ El equipo dijo fin de julio/agosto: confirmar si se refería a esto.
-  - **Pago de bonus** de empresas.
+  - **Pago de bonus**: varía por usuario, así que se le pregunta ("¿cuándo cobrás tu bonus?").
   - **Cierres de quarter**.
   - **Reportes de resultados** de empresas que el usuario tiene (⚠️ verificar si `get_next_corporate_events` los incluye; si no, búsqueda web).
 
@@ -292,7 +298,9 @@ Se van completando y moviendo a las secciones de arriba.
 - [ ] 🗣️ Preguntar al mentor: ¿IOL acepta que el agente nombre activos puntuales? ¿Con qué condiciones?
 - [x] Watcher antipánico (§2.7)
 - [x] Reglas globales: prioridad, horarios y simultáneos (§2.8)
-- [ ] Reglas globales: definir bache, día extremo y momentos de calendario
+- [x] Reglas globales: bache, día extremo y calendario
+- [ ] Watchers de nivel 2: cobro que viene y resumen semanal (¿se fusiona con "mientras no mirabas"?)
+- [ ] Contenido exacto del onboarding
 - [x] Personalización: estructura, señales, arranque y transparencia (§2.4)
 - [x] Personalización: dimensiones, arquetipos, pesos y velocidad
 - [ ] Roles del equipo (propuesta en §11)
@@ -344,3 +352,4 @@ Se van completando y moviendo a las secciones de arriba.
 | 13:20 | **Norte del producto: reducir los baches de inactividad** | Usuario activo = avisar menos; usuario inactivo = avisar más |
 | 13:20 | Presupuesto de avisos según perfil y día; sin límite en días extremos; más avisos en momentos de calendario (aguinaldo, bonus, quarters, reportes) | La plata nueva y los eventos de mercado son los mejores momentos para reactivar |
 | 13:20 | Prioridad urgencia × $; horario de mercado + silencio nocturno; simultáneos separados si no entran en 3 botones | |
+| 13:30 | Bache relativo al ritmo del usuario; 4 tácticas de reactivación; día extremo = índice −5%; 4 momentos de calendario | Reactivar con motivos reales, no con spam |
