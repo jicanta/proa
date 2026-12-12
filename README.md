@@ -6,13 +6,63 @@ Los asistentes de inversión son **reactivos**: esperan a que preguntes. Pero el
 
 **Proa es proactivo.** Mira tu cuenta de IOL, detecta lo que importa y te escribe por Telegram con tus números, a tu nivel y con opciones que podés ejecutar con un toque. Su objetivo es **reducir los baches de inactividad**.
 
-## Está online
+## Probalo en 5 minutos, sin instalar nada
 
-- **Bot:** [@Varela32bot](https://t.me/Varela32bot) en Telegram. Mandale `/start`.
-- **Panel de operador:** https://proa-production-62377e06.up.railway.app (pide usuario `proa` y la contraseña del equipo).
-- **Estado del servicio:** https://proa-production-62377e06.up.railway.app/health
+Proa está deployado en Railway, conectado a la cuenta del equipo en el **simulador de IOL** (no hay plata real). Necesitás Telegram y un navegador.
 
-Corre en Railway, contra la cuenta del equipo en el simulador de IOL.
+| | |
+|---|---|
+| **Bot** | [@Varela32bot](https://t.me/Varela32bot) |
+| **Panel** | https://proa-production-62377e06.up.railway.app · usuario `proa` · la contraseña va en la entrega del equipo |
+| **Estado del servicio** | https://proa-production-62377e06.up.railway.app/health |
+
+Proa escribe cuando pasa algo en la cuenta. Como un sábado no pasa nada, el **panel** hace de máquina del tiempo: adelanta o retrocede la fecha que ve Proa y corre las mismas reglas de siempre. No inventa precios ni eventos.
+
+### 1. Conectate (1 minuto)
+
+1. En Telegram, abrí [@Varela32bot](https://t.me/Varela32bot) y mandá `/start`.
+2. Tocá **Acepto y empiezo** y respondé las 4 preguntas.
+3. Proa te muestra el perfil que armó. Tocá **Sí, soy así** (o corregilo).
+4. Abrí el panel. Arriba a la derecha, las etiquetas tienen que estar en verde: API de IOL, MCP de IOL · 42 tools, Claude y chat conectado.
+
+### 2. El recorrido
+
+Dejá el panel y el chat a la vista. En el panel elegís **quién es el usuario** y **qué pasa**; el aviso llega al chat. La columna "Actividad en vivo" muestra cada llamada a IOL, cada regla y cada texto de Claude validado.
+
+| # | En el panel | Qué llega al chat | Qué muestra |
+|---|---|---|---|
+| 1 | **Cuenta real del simulador** → elegí *18/12/2026 · aguinaldo* → **⏩ Fecha de calendario** | Un aviso por el aguinaldo, con el saldo y la tasa de caución de hoy | Proa escribe primero, con un motivo real y los números de la cuenta |
+| 2 | **Cuenta real** → **⏩ Pasan 5 días con la plata quieta** | El aviso de plata parada: cuánto pierde contra la inflación y qué pagan hoy Mercado Pago, Ualá, Balanz y Cocos | En el chat: *Simular* (costos reales) → *Hacerlo* → *25%* → *✅ Confirmar*. La caución se coloca en el simulador y nada se ejecuta sin confirmar |
+| 3 | **Tomi ⚡** → **⏩ Pasa un mes sin operar** | "Hace 31 días que no operás…", con lo que pasó en su cartera | Reactivar al que venía operando y dejó: el problema central |
+| 4 | **Sofi 💎** → **⏩ Pasa un mes sin operar** | Nada. El panel explica que para ella no es un bache | La regla decide cuándo *no* escribir |
+| 5 | **Tomi ⚡** → elegí una caída → **⏩ Caída real de GOOGL**. Después **Sofi 💎** → la misma caída | Dos mensajes distintos con los mismos botones | Mismo evento, distinto mensaje según el perfil. Las opciones no cambian: Proa informa, no recomienda |
+| 6 | **Sofi 💎** → **⏩ Suba fuerte** | El aviso de ganancia. Probá *Rotar una parte* → un destino → *10%* → *✅ Confirmar* | Vende GOOGL y compra el destino en el simulador |
+| 7 | Nada: escribile al bot "¿Qué fondos de dinero hay en IOL y cuánto paga la caución a 7 días?" | La respuesta, con datos del momento | En el panel aparecen en violeta las tools del MCP de IOL que eligió Claude |
+
+Otras cosas para probar:
+
+- **Proteger (stop loss)** en el aviso de caída: crea un stop loss real por el MCP de IOL.
+- **Ahora no**: pregunta el motivo y, según la respuesta, silencia ese aviso por un tiempo.
+- **Explicame más** en cualquier aviso, o cualquier pregunta suelta.
+- Disparar dos veces el mismo aviso sin cambiar de usuario: el concepto se explica solo la primera vez.
+- `/perfil` muestra cómo te ve Proa. `/revisar` revisa la cuenta en el momento.
+- En el panel, la tarjeta **Perfil** cambia con cada respuesta, y **Reiniciar la demo** deja los contadores en cero.
+
+### Qué es real y qué es de ejemplo
+
+- **La cuenta, los saldos, los precios, las tasas, los costos y las operaciones son reales del simulador de IOL.**
+- La cuenta del simulador arranca vacía, sin historial. Para mostrar la personalización hay **dos personas demo** (Sofi y Tomi) con un historial de ejemplo de compras y ventas de GOOGL. Sus precios y las caídas son los reales del historial de IOL; lo único de ejemplo es qué hicieron ellos en cada caída.
+- Los botones ⏩ adelantan o retroceden la fecha que ve Proa. No se inventa ningún precio: las caídas son las que tuvo GOOGL y las fechas del calendario son reales.
+
+### Tené en cuenta
+
+- **Proa atiende un solo chat: el último que mandó `/start`.** Si otra persona lo manda mientras probás, los avisos pasan a llegarle a ella. Volvé a mandar `/start` para recuperarlo.
+- **Sofi y Tomi no son otros usuarios de Telegram.** Son dos historiales de ejemplo que se aplican sobre la cuenta. Al elegirlos en el panel, sus avisos llegan al mismo chat conectado: el tuyo.
+- Los botones de un chat que ya no está conectado no hacen nada.
+- `/start` reinicia el onboarding y vuelve a "Cuenta real del simulador".
+- **🔒 Fijar o liberar el chat** (en el panel) deja fijo el chat conectado: otro `/start` no lo cambia hasta que lo liberes. Sirve para una demo en vivo.
+- Los botones del panel funcionan a cualquier hora. El loop automático (revisa la cuenta cada 5 minutos) respeta el silencio de 21 a 9.
+- Las operaciones que confirmes quedan en la cuenta del simulador del equipo.
 
 ## Qué hace
 
@@ -69,43 +119,48 @@ Endpoints REST:
 | Costos sin operar | `POST /broker/repos/estimate` · `POST /broker/orders/estimate` |
 | Ejecutar (con confirmación) | `POST /broker/repos` · `POST /broker/orders` |
 
-## Probarlo
+## Correrlo en tu máquina
 
-Necesitás [uv](https://docs.astral.sh/uv/), una cuenta de IOL habilitada en el simulador, una API key de Anthropic y un bot de Telegram (se crea en 1 minuto con @BotFather → `/newbot`).
+### Sin ninguna credencial: los tests
 
 ```bash
-cp .env.example .env        # completá IOL_USERNAME, IOL_PASSWORD, ANTHROPIC_API_KEY y TELEGRAM_BOT_TOKEN
+git clone https://github.com/jicanta/proa.git && cd proa
+uv sync
+uv run pytest        # 62 tests, sin red: watchers, perfil, redactor, validación y flujos del bot
+```
+
+Solo necesitás [uv](https://docs.astral.sh/uv/) (instala Python 3.12 por su cuenta).
+
+### Con tu propia cuenta
+
+| Qué | ¿Obligatorio? | De dónde sale |
+|---|---|---|
+| Cuenta de IOL habilitada en el simulador | Sí | `IOL_USERNAME` y `IOL_PASSWORD` |
+| Bot de Telegram propio | Sí | [@BotFather](https://t.me/BotFather) → `/newbot` (1 minuto). No uses el token de @Varela32bot: Telegram entrega los mensajes a un solo proceso por bot |
+| API key de Anthropic | Recomendado | Sin ella los avisos salen con la plantilla (sin la redacción de Claude) y el chat libre no responde |
+| Autorización del MCP de IOL | Opcional | `uv run python scripts/mcp_login.py` abre el navegador para entrar con la cuenta de IOL. Sin ella, el chat no consulta las tools en vivo y *Proteger* usa un piso de precio que vigila Proa |
+
+```bash
+cp .env.example .env        # completá las variables de arriba
 uv sync
 uv run uvicorn app.web:app --port 8000
 ```
 
-1. En Telegram, abrí tu bot y mandale `/start`. Aceptá el aviso inicial y respondé las 4 preguntas.
-2. Abrí el panel en http://localhost:8000. A la derecha se ve en vivo cada llamada a la API de IOL, al MCP y a Claude.
-3. En el panel:
-   - **"⏩ Pasan 5 días con la plata quieta"** → llega el aviso de plata parada. Probá *Simular* y *Hacerlo*.
-   - Elegí **Sofi 💎** o **Tomi ⚡** y tocá **"⏩ Caída real de GOOGL"** → cada uno recibe un mensaje distinto, con las mismas opciones.
-   - Con **Sofi 💎**, tocá **"⏩ Suba fuerte"** → *Rotar una parte* vende GOOGL y compra el destino elegido.
-4. Escribile cualquier pregunta al bot ("¿qué es una caución?").
+Después es igual que con el deploy: `/start` a **tu** bot, abrí http://localhost:8000 (sin contraseña, salvo que definas `PANEL_PASSWORD`) y seguí [el recorrido](#2-el-recorrido).
 
-Para que *Vender* y *Rotar* se ejecuten, la cuenta del simulador tiene que tener GOOGL: `uv run python scripts/setup_demo_account.py` lo compra una vez.
+- Con `PROA_TRADING=simulador` (así viene en `.env.example`), *✅ Confirmar* ejecuta en el simulador. Vacío: Proa avisa y simula, pero no opera.
+- Para que *Vender una parte* y *Rotar una parte* se ejecuten, la cuenta tiene que tener GOOGL: `PROA_TRADING=simulador uv run python scripts/setup_demo_account.py` lo compra una vez.
+- La caución mínima en IOL es de $100.000: con menos saldo, *Hacerlo* no puede colocarla.
 
-Otros comandos del bot: `/perfil` y `/revisar` (revisa la cuenta en el momento).
-
-### Sobre los datos de la demo
-
-- **La cuenta, los saldos, los precios, las tasas, los costos y las operaciones son reales del simulador de IOL.**
-- La cuenta del simulador arranca vacía, sin historial. Para mostrar la personalización hay **dos personas demo** (Sofi y Tomi) con un historial de ejemplo de compras y ventas de GOOGL. Sus precios y las caídas son los reales del historial de IOL; lo único de ejemplo es qué hicieron ellos en cada caída.
-- "Pasan 5 días" y "Caída real" adelantan o retroceden la fecha que ve Proa. No se inventa ningún precio.
-
-### Tests
+### Pruebas de punta a punta
 
 ```bash
-uv run pytest                                                         # 57 tests, sin red: watchers, perfil, redactor y flujos del bot
+uv run pytest                                                         # 62 tests, sin red
 PROA_TRADING=simulador uv run python scripts/e2e_live.py --sin-operar  # punta a punta contra IOL, Claude y el MCP reales
 PROA_TRADING=simulador uv run python scripts/e2e_live.py               # ídem, y además ejecuta en el simulador
 ```
 
-La prueba de punta a punta recorre los flujos como un usuario (onboarding, los tres avisos, chat, panel) y verifica contra IOL que cada operación quedó registrada. Captura los mensajes en memoria en vez de usar el bot, así no interfiere con un deploy en marcha.
+La prueba de punta a punta recorre los flujos como un usuario (onboarding, los tres avisos, chat, panel) y verifica contra IOL que cada operación quedó registrada. Necesita el `.env` completo. Captura los mensajes en memoria en vez de usar el bot, así no interfiere con un deploy en marcha.
 
 ## Deploy
 
@@ -115,9 +170,9 @@ Es un solo proceso (panel web, bot de Telegram y loop proactivo) definido en el 
 
 | Variable | Para qué |
 |---|---|
-| `IOL_USERNAME`, `IOL_PASSWORD` | Cuenta de IOL (simulador) |
+| `IOL_USERNAME`, `IOL_PASSWORD` | **Obligatorias.** Cuenta de IOL (simulador) |
 | `ANTHROPIC_API_KEY` | Redactor y chat. Sin ella, Proa manda las plantillas |
-| `TELEGRAM_BOT_TOKEN` | Bot de Telegram |
+| `TELEGRAM_BOT_TOKEN` | **Obligatoria.** Bot de Telegram |
 | `PROA_TRADING` | `simulador` habilita la ejecución de operaciones. Vacío: solo avisa y simula |
 | `PANEL_PASSWORD` | Si está, el panel pide usuario `proa` y esta contraseña |
 | `STATE_PATH` | Dónde se guarda el estado (por defecto `state.json`) |
@@ -147,7 +202,7 @@ app/
   personas.py      personas demo sobre precios reales
   web.py           panel en vivo (controles, perfil, impacto y actividad) y arranque
   trace.py         traza de lo que hace Proa por dentro, para el panel
-tests/             57 tests
+tests/             62 tests
 scripts/           prueba de punta a punta (e2e_live.py), pruebas de conexión con IOL y preparación de la cuenta
 docs/              investigación, bases del evento y pitch
 AGENTS.md          especificación completa y registro de decisiones
