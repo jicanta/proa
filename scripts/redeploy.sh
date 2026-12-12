@@ -20,13 +20,21 @@ export RAILWAY_TOKEN
 echo "→ Tests antes de subir"
 uv run pytest -q
 
+SERVICE="${RAILWAY_SERVICE:-proa}"
+VERSION="$(git rev-parse --short HEAD)$(git diff --quiet HEAD -- app Dockerfile pyproject.toml uv.lock || echo '+cambios-sin-commit')"
+echo "→ Versión a deployar: $VERSION"
+railway variables --service "$SERVICE" --skip-deploys --set "PROA_VERSION=$VERSION" >/dev/null \
+  || echo "(no pude guardar la versión; el deploy sigue igual)"
+
 echo "→ Subiendo a Railway (2 a 4 minutos)"
-railway up --ci --service "${RAILWAY_SERVICE:-proa}"
+railway up --ci --service "$SERVICE"
 
 URL="${PROA_URL:-https://proa-production-62377e06.up.railway.app}"
 echo "→ Verificando $URL/health"
-for _ in $(seq 1 20); do
-  if curl -fsS -m 5 "$URL/health" >/dev/null 2>&1; then echo "Proa responde: deploy OK"; exit 0; fi
+for _ in $(seq 1 40); do
+  if curl -fsS -m 5 "$URL/health" 2>/dev/null | grep -q "\"version\":\"$VERSION\""; then
+    echo "Proa responde con la versión $VERSION: deploy OK"; exit 0
+  fi
   sleep 3
 done
 echo "El deploy subió, pero /health todavía no responde. Revisar con: railway logs"

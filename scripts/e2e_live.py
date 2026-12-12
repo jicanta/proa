@@ -203,7 +203,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 import app.web as web  # noqa: E402
 
 with TestClient(web.app) as client:
-    check("panel: /health responde", client.get("/health").json() == {"status": "ok"})
+    check("panel: /health responde", client.get("/health").json().get("status") == "ok")
     web.bot.tg, web.bot.state.chat_id = Capture(), 1
     page = client.get("/")
     check("panel: carga con perfil, personas y caídas reales", page.status_code == 200 and "Sofi" in page.text

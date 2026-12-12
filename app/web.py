@@ -194,4 +194,5 @@ def reset() -> RedirectResponse:
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    """Estado del servicio y versión deployada (el commit, que carga scripts/redeploy.sh)."""
+    return {"status": "ok", "version": os.environ.get("PROA_VERSION", "desconocida")}
