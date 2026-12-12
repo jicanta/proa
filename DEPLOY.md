@@ -63,10 +63,25 @@ Para seguir desarrollando en local después del deploy, creá otro bot con @BotF
 
 ## Actualizar el deploy
 
+Desde la máquina de quien creó el proyecto:
+
 ```bash
 git pull
 railway up --ci
 ```
+
+### Desde otra máquina, sin su cuenta
+
+1. El dueño del proyecto crea un **token de proyecto**: en Railway, proyecto `proa` → **Settings → Tokens → New Token**, entorno `production`. Lo pasa por privado.
+2. Quien va a deployar agrega una línea a su `.env`: `RAILWAY_TOKEN=el-token`.
+3. Corre:
+   ```bash
+   git pull
+   bash scripts/redeploy.sh
+   ```
+   El script corre los tests, sube el código y verifica que `/health` responda.
+
+El token solo sirve para ese proyecto y se puede borrar desde el mismo lugar cuando termine la hackathon.
 
 ## Si algo falla
 
