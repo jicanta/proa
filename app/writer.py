@@ -172,7 +172,7 @@ def render(event: Event, profile: Profile, seen: list[str]) -> str:
 
 def render_profile(profile: Profile) -> str:
     lines = ["👋 Ya te conozco un poco. Miré tu historial en IOL:"]
-    lines += [f"• {e}" for e in profile.evidence[:3]] or ["• Todavía no tenés historia: voy a ir aprendiendo de lo que hagas."]
+    lines += [f"• {e}" for e in profile.evidence[:4]] or ["• Tu cuenta es nueva: voy a ir aprendiendo de lo que hagas."]
     lines.append(f"Para mí sos: {profile.archetype}")
     lines.append("¿Te describe bien?")
     return "\n\n".join(lines)

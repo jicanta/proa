@@ -87,8 +87,8 @@ def from_history(snap: Snapshot) -> tuple[dict[str, float], list[str]]:
         dims["riesgo"] = _clamp(rv / invested * 100)
 
     # liquidez: qué parte de la cuenta está en efectivo
+    cash = sum(snap.to_ars(c.available, c.currency) for c in snap.cash)
     if total > 0:
-        cash = sum(snap.to_ars(c.available, c.currency) for c in snap.cash)
         dims["liquidez"] = _clamp(cash / total * 200)
 
     trades = [a for a in snap.activities if a.kind in (ActivityKind.COMPRA, ActivityKind.VENTA)]
@@ -141,6 +141,17 @@ def from_history(snap: Snapshot) -> tuple[dict[str, float], list[str]]:
             resumen = f"Viviste {held + panic} caídas fuertes con lo que tenías: aguantaste {held} y vendiste en {panic}."
         evidence.append(resumen)
     evidence += [text for _, text in sorted(dated)[-2:]]  # las dos más recientes
+
+    if not (held + panic):
+        # Cuenta sin caídas vividas: contamos lo que sí se ve hoy.
+        if market:
+            names = ", ".join(p.symbol for p in sorted(market, key=lambda p: -snap.to_ars(p.value, p.currency))[:4])
+            evidence.append(f"Tenés invertido en {len(market)} activo{'s' if len(market) != 1 else ''}: {names}.")
+        if total > 0:
+            evidence.append(f"El {fmt.pct(cash / total, 0)} de tu cuenta está en efectivo, sin invertir.")
+        if recent:
+            evidence.append(f"Hiciste {len(recent)} operaci{'ones' if len(recent) != 1 else 'ón'} en los últimos 6 meses.")
+        evidence.append("Todavía no viviste una caída fuerte con lo que tenés. Cuando pase, voy a aprender cómo reaccionás.")
 
     return dims, evidence
 
