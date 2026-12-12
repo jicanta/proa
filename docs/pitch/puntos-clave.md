@@ -71,7 +71,26 @@ Son hipótesis a medir en un piloto; todavía no hay datos de usuarios reales.
 | Más operaciones | Operaciones originadas en un aviso de Proa, por usuario y por mes |
 | Calidad del aviso | % de avisos con respuesta; % de "Ahora no" e ignorados |
 
-Evidencia externa que respalda la hipótesis (no es una promesa): recordatorios que nombran la meta concreta subieron el ahorro 16% (Karlan et al. 2016); con asesoramiento, el efectivo ocioso bajó de 22% a 1% (Rossi & Utkus).
+## Evidencia para la presentación
+
+Una cifra por slide. Detalle y URLs en [papers-y-evidencia.md](../research/papers-y-evidencia.md).
+
+| Slide | Dato | Fuente | Cómo decirlo |
+|---|---|---|---|
+| Problema | 24,6 M de cuentas, ~1,09 M operan en un mes | BYMA, mayo 2026 | "Menos de 1 de cada 20 cuentas opera en un mes" |
+| Personal | El recordatorio que nombra la meta concreta subió el ahorro 16%; el genérico no tuvo efecto | Karlan et al. 2016 | Es sobre ahorro bancario, no inversiones: "lo específico funciona, lo genérico no" |
+| Reactivar | El efectivo ocioso bajó de 22% a 1% del portafolio; ganaron más los menos experimentados | Rossi y Utkus | Es un robo-advisor que administra la cartera, no un aviso: decir "con asesoramiento automatizado" |
+| Cómo funciona | Medir la inactividad contra el ritmo de cada cliente rinde mejor cuando los clientes son muy distintos | Holtrop y Wieringa 2023 | Sin cifras: las del experimento no están verificadas |
+
+**Solo para preguntas**
+- "¿Por qué una regla simple y no un modelo?": la regla fija de inactividad igualó o superó a random forest y a modelos estadísticos en 60 conjuntos de datos (Artinger et al. 2018).
+- "¿No es spam?": la ayuda no pedida puede bajar la adopción (Harari y Amir 2025); por eso el límite diario y el "Ahora no".
+- "¿Los push no hacen daño?": sí, subieron 8% las operaciones riesgosas (FCA 2024). Reconocerlo y responder con los guardrails.
+
+**No usar**
+- Barber y Odean 2000 (los que más operan ganan menos): contradice el objetivo de "más operaciones".
+- Chen et al. 2025 (80-90% prefiere lo proactivo), efecto avestruz (9,5% menos ingresos a la cuenta), cifras de Holtrop y Wieringa: sin verificar en la fuente primaria.
+- BCRA-CAF 2017 (puesto 37 de 39): es de 2017 y sostiene el foco viejo en el principiante.
 
 ## Riesgos y mitigación
 
@@ -88,4 +107,4 @@ Evidencia externa que respalda la hipótesis (no es una promesa): recordatorios 
 ## Estado real
 
 - **Funciona hoy**: plata parada, antipánico, anti-euforia, perfil por historial, redactor validado, operaciones ejecutadas en el simulador, bot de Telegram, panel de operador y vista de impacto.
-- **Próximos pasos**: medir el bache según el ritmo de cada usuario, mensaje "mientras no mirabas", momentos de calendario (aguinaldo, bonus), WhatsApp.
+- **Próximos pasos**: medir el bache según el ritmo de cada usuario (regla definida en `AGENTS.md` §2.8, con respaldo en `docs/research/papers-y-evidencia.md` §7), mensaje "mientras no mirabas", momentos de calendario (aguinaldo, bonus), WhatsApp.

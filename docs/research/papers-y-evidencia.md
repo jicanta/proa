@@ -164,7 +164,49 @@ Esos números no conviene ponerlos en un slide sin abrir antes la fuente primari
 
 ---
 
+## 7. Cómo medir la inactividad (bache)
+
+> Verificado el 12/12/2026. Cada entrada indica qué se leyó. Lo marcado **[verificar]** no va a una slide.
+
+**Artinger, F. M., Kozodoi, N., Wangenheim, F. y Gigerenzer, G. (2018). "Recency: Prediction with Smart Data". 2018 AMA Winter Proceedings, L2-L6.**
+- URL: https://kozodoi.com/papers/pdf/2018-recency-smart-data.pdf
+- Verificación: paper completo leído.
+- La *hiatus heuristic* ("si no compró en X meses, está inactivo") se usa desde los años 1910 (regla de los 12 meses). En 60 conjuntos de datos (24 de retail) tuvo la mayor precisión promedio frente a random forest, regresión logística, Pareto/NBD y BG/NBD, aunque fue la mejor solo en el 60% de los casos.
+- **Cómo lo usamos:** respalda el plazo fijo (30 días) para usuarios con poco historial. El número no sale del paper: los plazos citados son de retail.
+
+**Holtrop, N. y Wieringa, J. E. (2023). "Timing customer reactivation initiatives". International Journal of Research in Marketing, 40(3), 570-589.**
+- URL: https://ideas.repec.org/a/eee/ijrema/v40y2023i3p570-589.html ; DOI 10.1016/j.ijresmar.2023.05.001
+- Verificación: cita y resumen (RePEc). El texto completo es pago y no se leyó.
+- Proponen un gráfico de control gamma-gamma: modelan el tiempo promedio entre compras del cliente y su variación para fijar límites de actividad; cruzarlos dispara la reactivación. Experimento de campo en tarjetas y regalos. Rinde mejor que los modelos alternativos, sobre todo cuando los clientes son muy distintos entre sí.
+- Cifras del experimento (+1,9 a 3,5 puntos de actividad, +38% de ingresos incrementales): salen de la versión preliminar (SSRN 3443422), no de la publicada. **[verificar]**
+- **Cómo lo usamos:** respalda medir el bache contra el ritmo de cada usuario. Nuestra regla (promedio + k × desvío) es una adaptación simplificada, no el método del paper.
+
+**Wübben, M. y von Wangenheim, F. (2008). "Instant Customer Base Analysis: Managerial Heuristics Often 'Get It Right'". Journal of Marketing, 72(3), 82-93.**
+- URL: DOI 10.1509/jmkg.72.3.82 ; diapositivas del autor: https://servsig.org/pdf/wangenheim2007.pdf
+- Verificación: cita y hallazgo por fuentes secundarias (Artinger et al. y las diapositivas). El artículo no se leyó.
+- En tres empresas, la regla fija de los gerentes clasificó clientes activos e inactivos igual o mejor que Pareto/NBD. Un retailer citado usa nueve meses.
+- **Cómo lo usamos:** una regla simple y auditable es defendible frente a un modelo complejo.
+
+**Fader, P. S., Hardie, B. G. S. y Lee, K. L. (2005). "'Counting Your Customers' the Easy Way: An Alternative to the Pareto/NBD Model". Marketing Science, 24(2), 275-284.**
+- URL: https://brucehardie.com/abstracts/abstract-fhl_2004-04.html
+- Verificación: solo la cita.
+- Modelo BG/NBD: estima con frecuencia y recencia la probabilidad de que un cliente siga activo.
+- **Cómo lo usamos:** es el camino a escala si IOL quiere reemplazar la regla por un modelo estadístico.
+
+**Sicherman, N., Loewenstein, G., Seppi, D. y Utkus, S. "Financial Attention" (efecto avestruz).**
+- URL: https://www.cmu.edu/news/stories/archives/2015/december/ostrich-effect.html
+- Verificación: solo el comunicado de prensa de Carnegie Mellon. **[verificar]**
+- Con datos de 1,1 M de inversores, los ingresos a la cuenta bajaron 9,5% después de una caída del mercado.
+- **Cómo lo usamos:** si se confirma, respalda el antipánico y el caso del inactivo "asustado".
+
+**No se encontró:** ningún estudio sobre reactivación de cuentas inactivas en brokers, ni una comparación directa posterior a 2023.
+
+---
+
 ### Pendientes de verificar antes de poner en un slide
+- Holtrop y Wieringa 2023: las cifras del experimento de campo (leer la versión publicada).
+- Sicherman et al.: el 9,5% y la cita completa del paper (leer el paper, no el comunicado).
+- Wübben y Wangenheim 2008: los plazos y porcentajes por empresa (leer el artículo).
 - OECD/INFE 2023: el 60/100 vs 70/100 (abrir el PDF de la OECD).
 - Chen et al. CHI 2025: el 80–90% y el 12–18% (abrir el PDF de arXiv).
 - Madrian y Shea: el salto de 37% a 86% de participación (no verificado, por eso no lo usamos arriba).
