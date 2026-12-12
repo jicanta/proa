@@ -6,18 +6,19 @@
 
 | # | Demo | Objetivo | Tiempo |
 |---|---|---|---|
-| 1 | Plata parada, hasta la caución ejecutada | Reactivar | 45 s |
+| 1 | Aguinaldo y plata parada, hasta la caución ejecutada | Reactivar | 45 s |
 | 2 | La misma caída para Sofi y para Tomi | Mantener (y personalización) | 35 s |
 | 3 | Suba fuerte y rotación | Más operaciones | Solo si sobra tiempo o en preguntas |
 
 ## Demo 1: reactivar (cuenta real)
 
-**Decir antes**: "Esta persona fondeó la cuenta y no volvió a entrar. No va a abrir la app. Miren lo que le llega."
+**Decir antes**: "Esta persona fondeó la cuenta y no volvió. Se viene el aguinaldo. Miren lo que le llega."
 
 | Paso | Qué tocar | Qué aparece |
 |---|---|---|
 | 1 | Panel: "Cuenta real del simulador" | "Ya te conozco" |
-| 2 | Panel: "Pasan 5 días con la plata quieta" | "Tenés $7.641.621 sin invertir hace 4 días hábiles... pierde unos $168.116 por mes" |
+| 2 | Panel: botón de aguinaldo (en desarrollo) | Aviso de aguinaldo con la plata quieta de la cuenta. **Completar el texto exacto cuando esté listo** |
+| 2 (plan B) | Panel: "Pasan 5 días con la plata quieta" | "Tenés $7.641.621 sin invertir hace 4 días hábiles... pierde unos $168.116 por mes" |
 | 3 | Celular: `Simular` | Interés de 1 día y costos reales de la caución al 20% anual |
 | 4 | Celular: `Hacerlo`, después `25%` | Resumen para revisar |
 | 5 | Celular: `Confirmar` | Caución ejecutada en el simulador |
@@ -59,8 +60,8 @@ Con Tomi no hay aviso de suba (recompró hace poco): sirve como segundo ejemplo 
 
 ## Aguinaldo (en desarrollo)
 
-- **Dónde va**: como apertura de la demo 1, no como cuarta demo. "Se viene el aguinaldo (se paga hasta el 18/12)" y de ahí al mismo recorrido: `Simular`, `Hacerlo`, `Confirmar`.
-- **Regla de corte**: si a las **16:30** no funciona de punta a punta en el celular real, la demo 1 queda como está arriba, que ya está verificada.
+- **Dónde va**: es el paso 2 de la demo 1. De ahí sigue el mismo recorrido: `Simular`, `Hacerlo`, `Confirmar`. Para eso el aviso tiene que traer los mismos botones y el monto que usa plata parada.
+- **Regla de corte**: si a las **16:30** no funciona de punta a punta en el celular real, se usa el paso 2 (plan B), que ya está verificado, y se cambia la frase de entrada por "No va a abrir la app".
 - **Cuidados del mensaje**: Proa no sabe si el usuario cobra aguinaldo ni cuánto. Decirlo en condicional o basarlo en sus depósitos; no estimar un monto que no salga de la cuenta.
 
 ## Antes de salir
