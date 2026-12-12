@@ -49,6 +49,30 @@
 - Los callbacks entran por webhook público (túnel con cloudflared o ngrok).
 - Nada de bibliotecas no oficiales (whatsapp-web.js, Baileys): violan los términos de WhatsApp.
 
+### 2.3 Watcher: plata parada (en definición)
+
+**Disparo en ARS**
+- `umbral = max(2% del valor total de la cuenta, $15.000)`
+- **Aviso principal**: saldo disponible en ARS ≥ `umbral` → "tenés $X parados perdiendo contra la inflación".
+- **Aviso suave**: saldo disponible en ARS > 0 pero < `umbral`, quieto durante **7 días** → "no estás aprovechando el 100% de tu plata". ❓ Falta definir si tiene piso.
+- ❓ Cuántos días tiene que estar quieto el saldo antes del aviso principal.
+
+**Dólares (USD)**: depende del historial de la cuenta (`get_activities`).
+- Si los USD entraron como **ahorro** (depósito externo) y el usuario nunca los invierte → **no se miran**. Se respeta la decisión de ahorrar.
+- Si los USD vienen de **flujos dentro de IOL** (vencimiento de caución, dividendos, renta o amortización de bonos, venta de un activo en USD) → **sí se miran**: es plata que el usuario ya tenía invertida y quedó parada.
+- ⚠️ Hay que verificar con un `get_activities` real que el origen de cada movimiento se pueda distinguir.
+
+**Contenido**: qué pasó (monto, días), cuánto pierde (lo calcula el código con la inflación mensual del INDEC), opciones para ponerla a rendir con tasas reales del día.
+
+**Opciones ofrecidas**: **personalizadas** según las respuestas del onboarding, la cartera actual y las decisiones previas del usuario ante otras notificaciones. ❓ Mecanismo a definir en la ronda de personalización (§2.4). Límite: se personaliza el *tipo* de instrumento y el orden, nunca se recomienda un activo puntual.
+
+**Acciones**
+- `Hacerlo` → **el usuario elige el monto** (25% · 50% · Todo · escribir un monto) → `validate_*` muestra los costos → link de confirmación de IOL.
+
+### 2.4 Personalización y segmentación de perfiles (pendiente)
+
+Entradas: onboarding, cartera actual e historial de decisiones ante notificaciones. ❓ Ronda propia del ping-pong.
+
 ### Formato de cada mensaje proactivo
 1. **Qué pasó**, con números concretos de la cuenta
 2. **Por qué le importa** (plata, riesgo)
@@ -150,6 +174,8 @@ Se van completando y moviendo a las secciones de arriba.
 - [x] UI web → panel de operador + vista de impacto (FastAPI)
 - [x] Personalización → onboarding + glosario vivo
 - [ ] 🚨 API key de LLM (no hay)
+- [ ] Detalle de plata parada (§2.3): días previos al aviso, piso del aviso suave, re-avisos
+- [ ] Personalización y segmentación de perfiles (§2.4)
 - [ ] Roles del equipo (propuesta en §11)
 - [ ] Criterios de evaluación, hora de entrega y duración del pitch (**preguntar en el kickoff**)
 - [ ] Verificar cómo devuelve el MCP el link de confirmación en modo "Confirmar operaciones" y si funciona con el mercado cerrado
@@ -180,3 +206,6 @@ Se van completando y moviendo a las secciones de arriba.
 | **P3 Producto y demo** | Bot de Telegram + botones · esqueleto FastAPI del panel | Timebox de WhatsApp (hasta 13:30) · escenarios de demo · vista de impacto · pitch y video |
 
 **Hito 13:00**: un mensaje real de plata parada, generado por Proa con datos del MCP, llega al celular.
+| 12:00 | Umbral de plata parada = max(2% de la cuenta, $15k) + aviso suave a los 7 días por debajo del umbral | Escala con el tamaño de la cuenta y no ignora a las cuentas chicas |
+| 12:00 | USD: solo si vienen de flujos internos de IOL | Respeta los dólares de ahorro; avisa solo de la plata invertida que quedó parada |
+| 12:00 | En "Hacerlo" el monto lo elige el usuario | El agente no decide por él |
