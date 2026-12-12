@@ -30,7 +30,8 @@
 | ✅ | Personalización | **Onboarding** (horizonte, tolerancia a perder 20%, conocimiento, **qué hacer con el efectivo: dejarlo parado o en un FCI money market**) → perfil + nivel 0 a 3 + **glosario vivo** (cada concepto visto se marca y no se repite) |
 | ✅ | Modo demo | **Panel web de operador** (local) con botones que disparan escenarios. En el chat no aparece nada raro |
 | ✅ | Web de impacto | Segunda vista de la misma app: conceptos aprendidos y $ rescatados de la inflación, para el cierre del pitch |
-| 🚨 | LLM | **No hay API key todavía. BLOQUEANTE**: preguntar a la organización si dan créditos; si no, cargar USD 10-20 en console.anthropic.com |
+| ✅ | LLM | API key de Anthropic **personal de un integrante** (va en `.env`, nunca en el repo) |
+| ✅ | Deploy | **Railway**: un servicio Python persistente (bot de Telegram con long polling + FastAPI) y un volumen para el estado |
 
 | ✅ | "Explicame más" | **Chat abierto** con Claude y las tools de lectura del MCP (allowlist) |
 | ✅ | Cuenta de la demo | Cuenta real con **pesos sin invertir** → la plata parada se muestra con números reales |
@@ -289,11 +290,11 @@ Se van completando y moviendo a las secciones de arriba.
 - [x] Canal → Telegram + WhatsApp con timebox
 - [x] Héroe de la demo → plata parada
 - [x] Watchers → nivel 1 y nivel 2 (§2.1)
-- [ ] Camino de acceso a datos (A / B / C). **Nadie probó el MCP todavía: es la tarea #1**
+- [ ] Camino de acceso a datos: probar primero la REST del simulador (`scripts/probe_iol.py`), después el MCP
 - [x] "Explicame más" → chat abierto con MCP
 - [x] UI web → panel de operador + vista de impacto (FastAPI)
 - [x] Personalización → onboarding + glosario vivo
-- [ ] 🚨 API key de LLM (no hay)
+- [x] API key de LLM → la personal de un integrante
 - [x] Detalle de plata parada (§2.3)
 - [x] Watcher concentración (falta la fórmula del umbral, en §2.4)
 - [x] Watcher suba fuerte / anti-euforia (§2.6)
@@ -308,7 +309,7 @@ Se van completando y moviendo a las secciones de arriba.
 - [x] Personalización: dimensiones, arquetipos, pesos y velocidad
 - [ ] Roles del equipo (propuesta en §11)
 - [x] Criterios de evaluación y horarios (§1)
-- [ ] Dónde deployar (20% de la nota)
+- [x] Deploy → Railway
 - [ ] ¿El simulador mueve precios hoy?
 - [ ] Verificar cómo devuelve el MCP el link de confirmación en modo "Confirmar operaciones" y si funciona con el mercado cerrado
 - [ ] Repo en GitHub: nombre, visibilidad, acceso de los 3
@@ -386,3 +387,4 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 | 14:00-15:30 | Acciones: `validate_*` → `place_*` (caución, FCI, orden, stop loss) en el simulador | Perfil (dimensiones + arquetipo), personas demo, universo curado, motor de prioridad | Redactor con Claude (prompts por nivel y perfil), chat "Explicame más", panel de operador |
 | 15:30-16:30 | **Deploy** | Integración end-to-end con datos reales | Guion del pitch y slides |
 | 16:30-17:00 | Bugs de la demo | Bugs de la demo | **Grabar video de backup** |
+| 13:20 | Deploy en Railway; LLM con la API key personal; la cuenta del simulador está activa | Proceso persistente sin infra extra |

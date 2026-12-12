@@ -27,3 +27,6 @@ node_modules/
 .vscode/
 .idea/
 .DS_Store
+
+# Respuestas crudas de IOL (pueden tener datos de la cuenta)
+fixtures/raw/
