@@ -45,7 +45,16 @@ def check(snap: Snapshot, profile: Profile, reserved_ars: float = 0.0) -> list[E
             continue
         drop, ref = recent_drop(bars, config.DRAWDOWN_WINDOW)
         vol = daily_volatility(bars[:-config.DRAWDOWN_WINDOW])
-        if ref is None or drop > threshold(profile, vol):
+        if ref is None:
+            continue
+        # Dos umbrales. El del perfil decide el aviso de caída. Si la caída no llega a ese umbral pero sí
+        # al más sensible, a quien suele aguantar (temperamento alto) se le manda igual un aviso distinto,
+        # centrado en el dato del precio. No dice si conviene comprar: informa a cuánto cotiza.
+        scale = min(2.0, max(0.5, vol / config.VOL_REF_DIARIA)) if vol else 1.0
+        if drop > config.DRAWDOWN_NERVIOSO * scale:
+            continue
+        enfoque = "calma" if drop <= threshold(profile, vol) else "precio"
+        if enfoque == "precio" and profile.temperamento < 60:
             continue
 
         # historia del activo: caídas parecidas antes de esta
@@ -70,9 +79,10 @@ def check(snap: Snapshot, profile: Profile, reserved_ars: float = 0.0) -> list[E
 
         loss_ars = snap.to_ars(p.units * (ref.close - bars[-1].close), p.currency)
         events.append(Event(
-            kind="antipanico", key=f"antipanico:{p.symbol}:{ref.date.isoformat()}", urgency=Urgency.ALTA,
+            kind="antipanico", key=f"antipanico:{p.symbol}:{ref.date.isoformat()}",
+            urgency=Urgency.ALTA if enfoque == "calma" else Urgency.MEDIA,
             impact_ars=loss_ars,
-            facts={"symbol": p.symbol, "caida": round(drop, 4), "desde": ref.date.isoformat(),
+            facts={"enfoque": enfoque, "symbol": p.symbol, "caida": round(drop, 4), "desde": ref.date.isoformat(),
                    "precio_antes": ref.close, "precio_hoy": bars[-1].close,
                    "perdida_ars": round(loss_ars, 2),
                    "impacto_cartera": round(loss_ars / (total + loss_ars), 4) if total else None,

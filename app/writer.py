@@ -114,7 +114,13 @@ def _antipanico(f: dict, profile: Profile) -> str:
         lines.append(f"Ya te pasó algo así: en la caída del {fmt.day(h['fecha'])} {hizo}.")
     if n or f.get("historia_propia"):
         lines.append("Lo que pasó antes no anticipa lo que va a pasar.")
-    if profile.temperamento < 40:
+    if f.get("enfoque") == "precio":
+        lines[0] = (f"📉 {s} bajó {fmt.pct(abs(f['caida']))} desde el {fmt.day(f['desde'])}: hoy cotiza a "
+                    f"{fmt.money(f['precio_hoy'])}, contra {fmt.money(f['precio_antes'])} ese día. En tu cartera son unos "
+                    f"{fmt.money(f['perdida_ars'])} menos.")
+        lines.append("Te lo cuento como dato de precio, porque en caídas anteriores no vendiste. Que cotice más abajo "
+                     "no dice si va a subir o a seguir bajando.")
+    elif profile.temperamento < 40:
         lines.append("Sé que estas caídas ponen nervioso. Tomate un momento para mirar las opciones antes de decidir.")
     return "\n\n".join(lines)
 
@@ -264,7 +270,7 @@ def _numbers(text: str) -> set[str]:
 # Lenguaje de recomendación: Proa informa y muestra opciones, no dice qué conviene hacer.
 BANNED = re.compile(
     r"\b(te conviene|les conviene|conviene que|lo que conviene|deber[ií]as|ten[eé]s que|te recomiendo|recomendamos|"
-    r"te sugiero|sugerimos|lo mejor es|la mejor opci[oó]n|sin duda|seguro que|garantizad[oa]|compr[aá] ya|vend[eé] ya|"
+    r"te sugiero|sugerimos|lo mejor es|la mejor opci[oó]n|sin duda|seguro que|garantizad[oa]|compr[aá] ya|vend[eé] ya|buena oportunidad|oportunidad de compra|momento de comprar|"
     r"encajan? con tu perfil|ideal para vos|adecuad[oa]s? para tu perfil|seg[uú]n tu perfil)\b",
     re.IGNORECASE)
 
@@ -298,6 +304,7 @@ Reglas, sin excepción:
 - Si el mensaje trae una línea "Tus opciones:", nombrá esas mismas opciones y ninguna otra: son los botones que va a ver.
 - Máximo 12 líneas. Texto plano, sin markdown.
 - Si el mensaje compara con otras cuentas (Mercado Pago, Ualá, Balanz, Cocos), conservá los nombres, las tasas, la fuente y la aclaración de que no son productos iguales.
+- No digas que es una "oportunidad" ni un buen momento para comprar: contá el dato del precio y nada más.
 - No digas que algo "encaja" o es "adecuado" para su perfil. Si el mensaje aclara que una lista es general o que los activos son solo ejemplos, conservá esa aclaración.
 
 Adaptá el tono al perfil:

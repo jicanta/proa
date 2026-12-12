@@ -14,8 +14,19 @@ def test_nervioso_recibe_aviso_por_caida_de_7():
     assert events[0].facts["caida"] < -0.06
 
 
-def test_holder_no_recibe_aviso_por_caida_de_7():
-    assert drawdown.check(snap_con_caida(-0.07), Profile(temperamento=95)) == []
+def test_holder_recibe_el_dato_del_precio_por_caida_de_7():
+    """No llega a su umbral de caída, pero se le avisa distinto: el dato del precio, sin recomendar."""
+    events = drawdown.check(snap_con_caida(-0.07), Profile(temperamento=95))
+    assert [e.facts["enfoque"] for e in events] == ["precio"]
+    from app.writer import render, validate
+    text = render(events[0], Profile(temperamento=95), seen=[])
+    assert "hoy cotiza a" in text and "no dice si va a subir o a seguir bajando" in text
+    assert validate(text, text, {"GGAL"}) is None
+    assert "recomendación" in validate(text, text.replace("Info educativa", "Es una buena oportunidad de compra. Info educativa"), {"GGAL"})
+
+
+def test_perfil_intermedio_no_recibe_aviso_por_caida_de_7():
+    assert drawdown.check(snap_con_caida(-0.07), Profile(temperamento=50)) == []
 
 
 def test_holder_si_recibe_aviso_por_caida_de_18():

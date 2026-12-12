@@ -72,7 +72,7 @@ run("Tomi: caída del 25/09/2025 → le avisa", "/scenario", {"name": "caida", "
 run("Tomi: un mes sin operar → le avisa", "/scenario", {"name": "inactivo"}, "Enviado", ("regla", "claude", "telegram"))
 run("Sofi: ya te conozco", "/persona", {"persona": "sofi"}, "Sofi", ("telegram",))
 run("Sofi: un mes sin operar → no es un bache", "/scenario", {"name": "inactivo"}, "no es un bache", ("regla",))
-run("Sofi: misma caída → no la molesta", "/scenario", {"name": "caida", "day": "2025-09-25"}, "decide no mandar aviso", ("regla",))
+run("Sofi: misma caída → aviso distinto (dato del precio)", "/scenario", {"name": "caida", "day": "2025-09-25"}, "Enviado", ("regla", "claude", "telegram"))
 run("Sofi: suba fuerte", "/scenario", {"name": "suba"}, "Enviado", ("regla", "claude", "telegram"))
 run("cuenta real de nuevo", "/persona", {"persona": "real"}, "cuenta real", ("telegram",))
 if aguinaldo:
