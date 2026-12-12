@@ -2,7 +2,7 @@
 
 > Fuente de verdad para cualquier agente de código (Claude Code, Codex, Cursor, etc.) y para el equipo.
 > `CLAUDE.md` importa este archivo. Si cambia una decisión, **se actualiza acá primero**.
-> Última actualización: 2026-12-12 11:20 (ping-pong, ronda 2).
+> Última actualización: 2026-12-12 11:20 (ping-pong, ronda 3).
 
 ## 1. Contexto
 
@@ -24,7 +24,10 @@
 | ✅ | Canal | **Core independiente del canal** (interfaz `Channel`). Se desarrolla con **Telegram**; en paralelo se prueba **WhatsApp (Meta Cloud API)** con límite hasta las **13:30**. Si anda, la demo va por WhatsApp |
 | ✅ | Watchers | **Nivel 1 (obligatorio)**: plata parada, concentración, antipánico. **Nivel 2 (si hay tiempo)**: cobro que viene, resumen semanal. Ver §2.1 |
 | ✅ | Héroe de la demo | **Plata parada**: aviso → Explicame más → Simular (`validate_caucion` / `validate_fci_subscription`) → link de confirmación de IOL |
-| ❓ | Personalización | Propuesta: onboarding de 3 preguntas → nivel 0 a 3 + glosario de conceptos vistos |
+| ✅ | Personalización | **Onboarding de 3 preguntas** (horizonte, tolerancia a perder 20%, conocimiento) → perfil + nivel 0 a 3 + **glosario vivo** (cada concepto visto se marca y no se repite) |
+| ✅ | Modo demo | **Panel web de operador** (local) con botones que disparan escenarios. En el chat no aparece nada raro |
+| ✅ | Web de impacto | Segunda vista de la misma app: conceptos aprendidos y $ rescatados de la inflación, para el cierre del pitch |
+| 🚨 | LLM | **No hay API key todavía. BLOQUEANTE**: preguntar a la organización si dan créditos; si no, cargar USD 10-20 en console.anthropic.com |
 
 | ✅ | "Explicame más" | **Chat abierto** con Claude y las tools de lectura del MCP (allowlist) |
 | ✅ | Cuenta de la demo | Cuenta real con **pesos sin invertir** → la plata parada se muestra con números reales |
@@ -91,6 +94,7 @@ Acceso a datos (detalle en [`docs/tech/arquitectura.md`](docs/tech/arquitectura.
 - **Python 3.12** con **uv** (`uv sync`, `uv run ...`).
 - Libs previstas: `mcp`, `anthropic`, `python-telegram-bot` (o `httpx` contra la Bot API), `pydantic`, `apscheduler`, `pytest`.
 - LLM: `claude-sonnet-5-5` para redactar; `claude-opus-5-5` para la conversación si sobra tiempo.
+- Web: **FastAPI** en el mismo proceso. Sirve el panel de operador, la vista de impacto y el webhook de WhatsApp. HTML con Jinja + HTMX, sin build de frontend.
 - Estado: `state.json` o SQLite. Sin infra.
 
 ## 7. Estructura del repo
@@ -109,7 +113,9 @@ app/                 # (a crear) código del agente
   writer.py          #   prompts del LLM
   channels/          #   interfaz Channel + telegram.py + whatsapp.py
   profile.py         #   onboarding, nivel, conceptos vistos
-  demo.py            #   "⏩ avanzar el tiempo": escenarios sobre datos reales
+  demo.py            #   escenarios sobre datos reales (caída, dividendo, etc.)
+  web.py             #   FastAPI: panel de operador, vista de impacto, webhook de WhatsApp
+  templates/         #   Jinja + HTMX
 fixtures/            # snapshots reales anonimizados (plan B offline)
 tests/               # tests de watchers contra fixtures
 ```
@@ -140,7 +146,9 @@ Se van completando y moviendo a las secciones de arriba.
 - [x] Watchers → nivel 1 y nivel 2 (§2.1)
 - [ ] Camino de acceso a datos (A / B / C). **Nadie probó el MCP todavía: es la tarea #1**
 - [x] "Explicame más" → chat abierto con MCP
-- [ ] ¿Hay UI web además del canal? (dashboard de "conceptos aprendidos")
+- [x] UI web → panel de operador + vista de impacto (FastAPI)
+- [x] Personalización → onboarding + glosario vivo
+- [ ] 🚨 API key de LLM (no hay)
 - [ ] Roles del equipo (P1 integración, P2 cerebro, P3 producto/demo)
 - [ ] Criterios de evaluación y formato de entrega (preguntar a la organización)
 - [ ] Repo en GitHub: nombre, visibilidad, acceso de los 3
@@ -156,3 +164,6 @@ Se van completando y moviendo a las secciones de arriba.
 | 11:30 | Canal agnóstico: Telegram ya, WhatsApp con timebox hasta las 13:30 | WhatsApp es más masivo en AR, pero el setup y el webhook son riesgosos |
 | 11:30 | 5 watchers repartidos en 2 niveles | El equipo quiere los 5; el nivel 1 asegura la demo |
 | 11:30 | "Explicame más" = chat abierto con el MCP | El MCP es protagonista de la parte de IA |
+| 11:40 | Panel web de operador para disparar escenarios | El mercado está cerrado; la demo no debe mostrar comandos raros en el chat |
+| 11:40 | Onboarding de 3 preguntas + glosario vivo | Personalización visible; se parece al test de perfil del inversor de la CNV |
+| 11:40 | FastAPI único (panel + impacto + webhook de WhatsApp) | Un solo proceso, sin build de frontend |
