@@ -294,7 +294,7 @@ Se van completando y moviendo a las secciones de arriba.
 - [x] Deploy → Railway
 - [ ] ¿El simulador mueve precios hoy?
 - [ ] Verificar cómo devuelve el MCP el link de confirmación en modo "Confirmar operaciones" y si funciona con el mercado cerrado
-- [ ] Repo en GitHub: nombre, visibilidad, acceso de los 3
+- [x] Repo en GitHub → `github.com/jicanta/proa`, público desde las 17:00
 
 ## 10. Registro de decisiones
 
@@ -386,6 +386,7 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 
 | 16:25 | Aviso de usuario inactivo: 30 días sin operar para quien venía operando seguido (3+ operaciones en 6 meses) | Es el "bache" del norte del producto; al holder no le avisa |
 | 17:00 | El panel puede **fijar el chat** conectado; los botones de un chat que no es el conectado no hacen nada | Los jurados prueban el bot antes de la demo: sin esto, otro `/start` se quedaba con el chat y un toque en un botón viejo llegaba al celular de la demo |
+| 17:05 | Repo público y contraseña del panel en el README (decisión del equipo; es la única credencial que se publica) | Los jurados lo prueban solos antes de decidir quién presenta. El panel dispara escenarios pero no puede operar: las operaciones se confirman desde el chat conectado |
 
 ## 13. Estado actual (14:50)
 

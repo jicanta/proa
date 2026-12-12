@@ -13,7 +13,7 @@ Proa está deployado en Railway, conectado a la cuenta del equipo en el **simula
 | | |
 |---|---|
 | **Bot** | [@Varela32bot](https://t.me/Varela32bot) |
-| **Panel** | https://proa-production-62377e06.up.railway.app · usuario `proa` · la contraseña va en la entrega del equipo |
+| **Panel** | https://proa-production-62377e06.up.railway.app · usuario `proa` · contraseña `Varela32$` |
 | **Estado del servicio** | https://proa-production-62377e06.up.railway.app/health |
 
 Proa escribe cuando pasa algo en la cuenta. Como un sábado no pasa nada, el **panel** hace de máquina del tiempo: adelanta o retrocede la fecha que ve Proa y corre las mismas reglas de siempre. No inventa precios ni eventos.
