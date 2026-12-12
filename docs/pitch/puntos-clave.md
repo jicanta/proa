@@ -1,6 +1,6 @@
 # Puntos clave para vender Proa
 
-> Foco: **reactivar usuarios inactivos** y mantener a los activos. Guion completo en [estructura-pitch.md](estructura-pitch.md).
+> Foco: **reactivar** a los inactivos, **mantener** a los activos y que **operen más**. Guion completo en [estructura-pitch.md](estructura-pitch.md).
 
 ## La frase
 
@@ -29,9 +29,10 @@ Un push o un mail solo cumplen el primero.
 
 ## Por qué IOL lo quiere
 
-- Reactivación: saldo quieto que pasa a estar invertido.
-- Retención: el usuario acompañado no se va en la primera caída.
-- Métrica: baches cerrados y plata reactivada, no mensajes enviados.
+- **Reactivar** (plata parada): saldo quieto que pasa a estar invertido.
+- **Mantener** (antipánico): el usuario acompañado no se va en la primera caída.
+- **Más operaciones** (anti-euforia y rotación): cada aviso termina en una operación lista para confirmar, con costos a la vista.
+- Métrica: baches cerrados, plata reactivada y operaciones originadas en un aviso de Proa.
 
 ## Objeciones y respuestas
 
@@ -39,7 +40,7 @@ Un push o un mail solo cumplen el primero.
 |---|---|
 | "Al que ya está dormido y nunca vinculó el chat, ¿cómo le llegan?" | A los nuevos se los vincula al abrir la cuenta. A los ya dormidos, IOL abre la conversación con una plantilla de WhatsApp aprobada por Meta (roadmap). |
 | "No operar no es estar dormido" | De acuerdo: al holder invertido y tranquilo no se lo molesta. El objetivo es el que tiene plata parada o se asustó. |
-| "Los push de brokers aumentan las operaciones riesgosas" | Proa ofrece opciones con costos a la vista y calibra cada aviso al perfil; no empuja a operar más. |
+| "Los push de brokers aumentan las operaciones riesgosas" | Proa sí busca más operaciones, pero cada una nace de un hecho de la cuenta del usuario (plata quieta, ganancia sin asegurar), con costos a la vista, umbral según su perfil y confirmación humana. No es un push de "comprá ahora". |
 
 ## Estado real (no vender de más)
 

@@ -23,7 +23,8 @@
 |---|---|---|
 | ✅ | Nombre | **Proa** (proactivo; la proa va adelante) |
 | ✅ | Concepto | **Agente proactivo**: mira la cuenta de IOL y **te escribe primero** cuando pasa algo que importa |
-| ✅ | Usuario | Inversor **principiante** de IOL (cuenta abierta y fondeada, pero no sabe qué preguntar) |
+| ✅ | Objetivo | **Reactivar** a los inactivos, **mantener** a los activos y que **operen más**, siempre con operaciones justificadas por su propia cuenta |
+| ✅ | Usuario | Usuario de IOL **inactivo o en riesgo de estarlo**, y el activo al que se quiere mantener. El principiante (cuenta fondeada, no sabe qué preguntar) es el caso más común, no el único |
 | ✅ | Canal | **Core independiente del canal** (interfaz `Channel`). Se desarrolla con **Telegram**; en paralelo se prueba **WhatsApp (Meta Cloud API)** con límite hasta las **13:30**. Si anda, la demo va por WhatsApp |
 | ✅ | Watchers | **Nivel 1 (obligatorio)**: plata parada, concentración, antipánico. **Nivel 2 (si hay tiempo)**: cobro que viene, resumen semanal. Ver §2.1 |
 | ✅ | Héroe de la demo | **Plata parada**: aviso → Explicame más → Simular (`validate_caucion` / `validate_fci_subscription`) → link de confirmación de IOL |
@@ -279,7 +280,7 @@ Se van completando y moviendo a las secciones de arriba.
 - [x] Detalle de plata parada (§2.3)
 - [x] Watcher concentración (falta la fórmula del umbral, en §2.4)
 - [x] Watcher suba fuerte / anti-euforia (§2.6)
-- [ ] ⚠️ Público: ya no es solo el principiante. Revisar el pitch
+- [x] Público: inactivos + activos a mantener (§2). Pitch actualizado en `docs/pitch/puntos-clave.md`
 - [ ] 🗣️ Preguntar al mentor: ¿IOL acepta que el agente nombre activos puntuales? ¿Con qué condiciones?
 - [x] Watcher antipánico (§2.7)
 - [x] Reglas globales: prioridad, horarios y simultáneos (§2.8)
@@ -373,6 +374,7 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 | 14:05 | "Proteger con stop loss" → **piso de precio vigilado por Proa** | La REST no tiene stop loss (solo el MCP); el piso avisa y el usuario decide |
 | 14:05 | Plata parada ofrece solo **caución** | La REST no lista fondos comunes; la caución se estima y ejecuta por REST |
 | 14:05 | Personas demo sobre **GOOGL** con precios reales | Sus caídas históricas dan un buen contraste entre holder y nervioso |
+| 14:26 | Foco: reactivar inactivos, mantener activos y aumentar operaciones; el usuario ya no es solo el principiante | Es el problema que planteó el juez; más operaciones es la métrica de negocio de IOL |
 
 ## 13. Estado actual (14:15)
 
