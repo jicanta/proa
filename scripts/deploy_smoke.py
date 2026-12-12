@@ -63,10 +63,10 @@ page = c.get("/")
 check("el panel carga", page.status_code == 200 and "Actividad en vivo" in page.text)
 aguinaldo = re.search(r'value="(aguinaldo:[^"]*)"', page.text)
 
-ALL = ("api", "regla", "claude", "telegram")
 run("reiniciar la demo", "/reset", {}, "reiniciada")
 run("cuenta real: perfil", "/persona", {"persona": "real"}, "cuenta real", ("telegram",))
-run("plata parada (cuenta real)", "/scenario", {"name": "plata_parada"}, "Enviado", ALL)
+# La cuenta ya se leyó al cargar el panel (queda 60 s en memoria), así que acá no se exige otra llamada a la API.
+run("plata parada (cuenta real)", "/scenario", {"name": "plata_parada"}, "Enviado", ("regla", "claude", "telegram"))
 run("Tomi: ya te conozco", "/persona", {"persona": "tomi"}, "Tomi", ("telegram",))
 run("Tomi: caída del 25/09/2025 → le avisa", "/scenario", {"name": "caida", "day": "2025-09-25"}, "Enviado", ("regla", "claude", "telegram"))
 run("Sofi: ya te conozco", "/persona", {"persona": "sofi"}, "Sofi", ("telegram",))
