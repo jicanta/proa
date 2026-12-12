@@ -119,6 +119,20 @@ Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirl
 - **Universo curado en código** (unos 20-30 instrumentos por categoría): ETFs/CEDEARs amplios (SPY, QQQ, FANG+), Argentina (MERVAL vía ARGT o FCI indexado), bonos soberanos líquidos, LECAPs, FCIs money market. **El LLM solo puede mencionar activos de esa lista** (se valida en código antes de enviar).
 - **Cada aviso muestra 2-3 destinos** elegidos por perfil y huecos de la cartera, más un botón "Ver más opciones" (por el límite de 3 botones de WhatsApp).
 
+### 2.7 Watcher: antipánico ✅
+
+**Disparo**: caída de una posición en **1 a 5 días ≥ umbral según el `temperamento`**. Al nervioso se le avisa antes (≈ −5%) para calmarlo antes de que venda; al holder, solo ante caídas grandes (≈ −15%). El umbral se **escala por la volatilidad histórica** del activo: un −5% en un bono no es lo mismo que en una acción.
+
+**Contenido** (los números los calcula el código)
+- **Historia del activo**: cuántas caídas parecidas tuvo en los últimos 3 años, de cuántas se recuperó y en cuánto tiempo (`get_price_history`).
+- **Impacto en la cartera**: cuánto bajó el total, en % y en $.
+- **Historia propia del usuario**: una caída parecida que vivió, qué hizo y cómo le fue (`get_activities`).
+- **Noticias / por qué cayó**: el MCP no trae noticias, así que se usa la herramienta de **búsqueda web de Claude**, con link a la fuente obligatorio. Si no hay una causa clara, el mensaje lo dice. Es lo primero que se recorta si falta tiempo.
+
+**Acciones** (se muestran 2-3 según el perfil): `Mantener` (explicado; primero para el holder) · `Proteger con stop loss` · `Comprar más` (solo si hay efectivo libre o reservado y el perfil lo permite) · `Vender una parte` (con `validate_order`).
+
+**Demo**: se **reproduce una caída real del pasado**. Se elige una fecha en que un activo de la cartera cayó fuerte y Proa "viaja" a ese día con los precios reales del historial. No se inventa ningún número.
+
 ### 2.4 Personalización y perfiles (el corazón del producto)
 
 **Representación**: **dimensiones numéricas** calculadas en código (mueven los umbrales) + un **arquetipo** con nombre (lo que ve el usuario y se muestra en la demo).
@@ -257,7 +271,7 @@ Se van completando y moviendo a las secciones de arriba.
 - [x] Watcher suba fuerte / anti-euforia (§2.6)
 - [ ] ⚠️ Público: ya no es solo el principiante. Revisar el pitch
 - [ ] 🗣️ Preguntar al mentor: ¿IOL acepta que el agente nombre activos puntuales? ¿Con qué condiciones?
-- [ ] Watcher antipánico
+- [x] Watcher antipánico (§2.7)
 - [ ] Reglas globales de notificación (límite por día, horarios, prioridad entre watchers)
 - [x] Personalización: estructura, señales, arranque y transparencia (§2.4)
 - [x] Personalización: dimensiones, arquetipos, pesos y velocidad
@@ -305,3 +319,5 @@ Se van completando y moviendo a las secciones de arriba.
 | 12:45 | Umbral de recompra según el temperamento del usuario | Nervioso → avisa antes; holder → más tolerancia |
 | 12:55 | Perfil = dimensiones + arquetipo; arranca leyendo el historial de IOL; visible y editable | Personalización real desde el día 1, transparente y auditable |
 | 13:00 | 5 dimensiones y 5 arquetipos; el comportamiento pesa 70%; actualización con media móvil | Lo que el usuario hace predice mejor que lo que dice; el cambio de perfil se ve en vivo |
+| 13:10 | Antipánico: umbral según temperamento y volatilidad; 4 tipos de contexto (noticias con búsqueda web); 4 acciones | Calma al nervioso a tiempo y suma la oportunidad de promediar |
+| 13:10 | Demo de caídas = reproducir una caída real pasada | Ningún número inventado en la demo |
