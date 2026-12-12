@@ -24,7 +24,7 @@
 | ✅ | Canal | **Core independiente del canal** (interfaz `Channel`). Se desarrolla con **Telegram**; en paralelo se prueba **WhatsApp (Meta Cloud API)** con límite hasta las **13:30**. Si anda, la demo va por WhatsApp |
 | ✅ | Watchers | **Nivel 1 (obligatorio)**: plata parada, concentración, antipánico. **Nivel 2 (si hay tiempo)**: cobro que viene, resumen semanal. Ver §2.1 |
 | ✅ | Héroe de la demo | **Plata parada**: aviso → Explicame más → Simular (`validate_caucion` / `validate_fci_subscription`) → link de confirmación de IOL |
-| ✅ | Personalización | **Onboarding de 3 preguntas** (horizonte, tolerancia a perder 20%, conocimiento) → perfil + nivel 0 a 3 + **glosario vivo** (cada concepto visto se marca y no se repite) |
+| ✅ | Personalización | **Onboarding** (horizonte, tolerancia a perder 20%, conocimiento, **qué hacer con el efectivo: dejarlo parado o en un FCI money market**) → perfil + nivel 0 a 3 + **glosario vivo** (cada concepto visto se marca y no se repite) |
 | ✅ | Modo demo | **Panel web de operador** (local) con botones que disparan escenarios. En el chat no aparece nada raro |
 | ✅ | Web de impacto | Segunda vista de la misma app: conceptos aprendidos y $ rescatados de la inflación, para el cierre del pitch |
 | 🚨 | LLM | **No hay API key todavía. BLOQUEANTE**: preguntar a la organización si dan créditos; si no, cargar USD 10-20 en console.anthropic.com |
@@ -51,7 +51,7 @@
 
 ### 2.3 Watcher: plata parada ✅
 
-**Disparo en ARS**
+**Disparo en ARS** (no cuenta el efectivo *reservado* por una toma de ganancia, §2.6)
 - `umbral = max(2% del valor total de la cuenta, $15.000)`
 - **Aviso principal**: saldo disponible en ARS ≥ `umbral` y quieto ≥ **3 días hábiles** → "tenés $X parados perdiendo contra la inflación".
 - **Aviso suave**: saldo disponible en ARS entre **$1.000** y `umbral`, quieto **7 días** → "no estás aprovechando el 100% de tu plata".
@@ -96,13 +96,25 @@
 - "Lo hago más adelante" → vuelve a avisar en el plazo que eligió el usuario.
 - Si ese activo cae fuerte → se combina con antipánico.
 
-### 2.6 Watcher: suba fuerte / anti-euforia (nuevo, propuesto por un mentor)
+### 2.6 Watcher: suba fuerte / anti-euforia (propuesto por un mentor)
 
-Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirle al usuario que rote parte de esa ganancia a otra inversión"*.
-- Es el **espejo de antipánico**: Proa acompaña el pánico y la euforia.
-- Una suba fuerte también aumenta la concentración, así que se coordina con §2.5 para no mandar dos avisos por lo mismo.
-- ⚠️ **CNV**: sugerir un activo puntual es recomendación. **Preguntarle al mentor** si IOL está cómodo con eso y bajo qué condiciones (idoneidad según el perfil). Plan por defecto: sugerir *categorías* según lo que le falta a la cartera.
-- ❓ Disparo, opciones y destino de la rotación: siguiente ronda.
+Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirle al usuario que rote parte de esa ganancia a otra inversión"*. Es el **espejo de antipánico**: Proa acompaña el pánico y la euforia.
+
+**Disparo**: la posición gana **≥ 15% desde el precio promedio de compra** y además **aumentó su peso** en la cartera. Se coordina con concentración (§2.5) para no mandar dos avisos por lo mismo.
+
+**Opciones**
+- **Asegurar parte de la ganancia**: stop loss o take profit (`create_stop_loss_or_take_profit` vía link de confirmación).
+- **Rotar una parte** (el usuario elige el %) hacia alguno de estos destinos:
+  - huecos de la cartera (sector, país/moneda o tipo que falta según el perfil)
+  - mismo sector, otro activo
+  - otro sector
+  - renta fija
+  - efectivo (queda parado o va a un FCI money market, según la preferencia del onboarding)
+- **Tomar ganancia a efectivo**: ese saldo queda **reservado** (no dispara plata parada como si fuera olvido) y Proa avisa cuando aparece una oportunidad para invertirlo. Si **la misma acción cae fuerte**, sugiere recomprarla. ❓ Cómo encaja con el principio #3 (§3): siguiente ronda.
+
+**Activos puntuales: sí, además de categorías.** Ejemplos que dio el mentor: ETFs/CEDEARs amplios (**SPY, QQQ**), **FANG+** (megacaps de moda) y **MERVAL**.
+- ⚠️ CNV: igual conviene confirmar con el mentor las condiciones (idoneidad según el perfil, disclaimer).
+- ❓ Qué universo de activos se puede nombrar: siguiente ronda.
 
 ### 2.4 Personalización y segmentación de perfiles (pendiente)
 
@@ -252,3 +264,6 @@ Se van completando y moviendo a las secciones de arriba.
 | 12:10 | Plata parada cerrada: 3 días hábiles, piso de $1k, "Ahora no" con motivo, USD solo de flujos internos | Avisos relevantes, sin insistir y aprendiendo del usuario |
 | 12:20 | Concentración en 3 ejes (activo, sector, país/moneda), con umbral dinámico | La exposición real no se ve solo por activo |
 | 12:20 | Nuevo watcher: suba fuerte / anti-euforia, con rotación | Pedido del mentor; es el espejo de antipánico |
+| 12:35 | Anti-euforia: disparo por +15% desde la compra y más peso en la cartera; rotación con 5 destinos | Ganancia concreta del usuario, no ruido de mercado |
+| 12:35 | Proa nombra activos puntuales además de categorías (SPY, QQQ, FANG+, MERVAL) | Pedido del mentor: más accionable |
+| 12:35 | Onboarding suma la pregunta: ¿efectivo parado o en money market? | Define el destino "efectivo" y la plata reservada |
