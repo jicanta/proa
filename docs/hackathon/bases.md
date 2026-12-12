@@ -2,7 +2,25 @@
 
 Fuente: https://csitba-hackaiol.firebaseapp.com/ (SPA: lo sacamos del bundle JS el 12/12 a las 9:50)
 
-## Lo confirmado
+## ✅ Confirmado en la apertura (12/12, 12:00)
+
+- **Simulador**: cada equipo comparte **una cuenta** dada de alta por la organización, con el **mismo saldo inicial** para todos.
+- **El MCP y la API van contra el simulador**, no contra el motor real de IOL. Todas las tools y endpoints funcionan.
+- ⚠️ **Desde la web de IOL es dinero real.** Solo se opera desde el MCP o la API.
+- URL de la API del simulador: `https://api.iolinversiones.com/`
+- **Evaluación**:
+  - **40%**: ¿resuelve algo real? ¿Es una idea nueva?
+  - **20%**: ¿le sacan jugo a las tools de IOL?
+  - **20%**: ¿funciona bien? ¿Es simple de usar?
+  - **20%**: ¿está deployado?
+- **Entrega**: si se puede, deployado (mejor). Si no, instrucciones detalladas para correrlo: se evalúa qué tan fácil es correrlo y probarlo.
+- **Reglas**: no intentar romper el motor de trading · todo el código se escribe hoy · usar el MCP o la API de IOL · no complotar entre equipos.
+- **Lo que piden**: entender lo que hacen, validar los outputs de los agentes, preguntar sin miedo. **Lo que no**: pushear código que no entienden, entregar slop, quedarse con ideas genéricas.
+- **Ideas sugeridas en la apertura**: trading bot, simulador de escenarios con Monte Carlo, análisis de opciones (spreads, coberturas).
+- **Horarios**: 11:30 a hackear · 13:30 almuerzo · **17:00 code freeze** · **17:30 demos** · 18:30 premiación · 19:00 after.
+- Comunicación por el Discord del evento.
+
+## Lo confirmado (antes del evento)
 
 - **Nombre**: HackaIOL, la hackathon de IA de ITBA e IOL Inversiones
 - **Organiza**: Computer Society ITBA (sub rama académica de IEEE Computer Society, la misma que hace hackITBA y QuantumJam)

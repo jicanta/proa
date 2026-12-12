@@ -2,14 +2,17 @@
 
 > Fuente de verdad para cualquier agente de código (Claude Code, Codex, Cursor, etc.) y para el equipo.
 > `CLAUDE.md` importa este archivo. Si cambia una decisión, **se actualiza acá primero**.
-> Última actualización: 2026-12-12 11:20 (ping-pong, ronda 4).
+> Última actualización: 2026-12-12 13:05 (después de la apertura: simulador y criterios de evaluación).
 
 ## 1. Contexto
 
 - **Evento**: HackaIOL (Computer Society ITBA + IOL Inversiones). Sábado 12/12/2026, 11 a 19 h. Equipo de 3.
 - **Consigna**: construir algo con IA sobre el **MCP de IOL** (`https://mcp.invertironline.com`).
-- **Restricción dura**: hoy es sábado y **el mercado está cerrado**. Los precios no se mueven, así que la demo necesita un **modo demo** que reproduzca escenarios sobre datos reales.
-- **No hay sandbox de IOL**: todo es **plata real**.
+- **Simulador**: el equipo tiene **una cuenta en el simulador de IOL** con saldo inicial (igual para todos los equipos). **El MCP y la API van contra el simulador**: se puede operar sin riesgo. ⚠️ **La web de IOL es dinero real: nunca operar ahí.**
+- La cuenta del simulador **arranca vacía**: no hay historial ni posiciones. El historial y las posiciones de la demo salen de **personas demo** (§12).
+- **Evaluación**: 40% problema real + idea nueva · 20% uso de las tools de IOL · 20% que funcione y sea simple · **20% deployado**. Entrega: deployado o, si no, instrucciones claras para correrlo.
+- **Horarios**: code freeze **17:00**, demos **17:30**.
+- Hoy es sábado: el mercado real está cerrado. Hay que confirmar si el simulador mueve precios.
 - La investigación previa está en [`docs/`](docs/). Arrancar por [`docs/ideas/idea-principal.md`](docs/ideas/idea-principal.md) y [`docs/tech/iol-mcp-y-api.md`](docs/tech/iol-mcp-y-api.md).
 
 ## 2. Producto
@@ -209,7 +212,7 @@ Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirl
 - El MCP se vincula en modo **"Confirmar operaciones"** o **"Solo lectura"**. Nunca "Automático".
 - Siempre `validate_*` antes de cualquier `place_*`, mostrando costos.
 - **Prohibido para el agente y para cualquier código del repo**: ejecutar `accept_ddjj`.
-- **Prohibido para agentes de código** (Claude Code, etc.) durante el desarrollo: llamar `place_order`, `place_caucion`, `subscribe_fci`, `redeem_fci`, `cancel_order`, `create_/delete_stop_loss_or_take_profit` o los endpoints REST equivalentes. Si hace falta probar un flujo operativo, se usa `validate_*` / `estimate` o fixtures, y lo ejecuta un humano.
+- **Operaciones durante el desarrollo**: solo contra el **simulador** (MCP o API con la cuenta del equipo). **Nunca** por la web de IOL ni con una cuenta personal fuera del simulador. Antes de mandar la primera orden real al simulador, verificar que el token o las credenciales corresponden a la cuenta dada de alta.
 - Allowlist de tools del MCP explícita en el código (lectura + `validate_*` por defecto).
 - Los activos que nombra Proa salen del universo curado (§2.6); si el LLM menciona otro, el mensaje se rechaza y se regenera.
 - Anti-spam: máximo N mensajes por día, dedupe por evento, "Ahora no" que silencia.
@@ -304,7 +307,9 @@ Se van completando y moviendo a las secciones de arriba.
 - [x] Personalización: estructura, señales, arranque y transparencia (§2.4)
 - [x] Personalización: dimensiones, arquetipos, pesos y velocidad
 - [ ] Roles del equipo (propuesta en §11)
-- [ ] Criterios de evaluación, hora de entrega y duración del pitch (**preguntar en el kickoff**)
+- [x] Criterios de evaluación y horarios (§1)
+- [ ] Dónde deployar (20% de la nota)
+- [ ] ¿El simulador mueve precios hoy?
 - [ ] Verificar cómo devuelve el MCP el link de confirmación en modo "Confirmar operaciones" y si funciona con el mercado cerrado
 - [ ] Repo en GitHub: nombre, visibilidad, acceso de los 3
 
@@ -353,3 +358,31 @@ Se van completando y moviendo a las secciones de arriba.
 | 13:20 | Presupuesto de avisos según perfil y día; sin límite en días extremos; más avisos en momentos de calendario (aguinaldo, bonus, quarters, reportes) | La plata nueva y los eventos de mercado son los mejores momentos para reactivar |
 | 13:20 | Prioridad urgencia × $; horario de mercado + silencio nocturno; simultáneos separados si no entran en 3 botones | |
 | 13:30 | Bache relativo al ritmo del usuario; 4 tácticas de reactivación; día extremo = índice −5%; 4 momentos de calendario | Reactivar con motivos reales, no con spam |
+| 13:05 | Se opera contra el simulador; la demo usa personas demo para historial y posiciones | La cuenta del simulador arranca vacía y sin riesgo |
+
+## 12. Plan de hoy: el recorte (congelado 13:05)
+
+### Se construye
+| # | Pieza | Datos | Tools de IOL |
+|---|---|---|---|
+| 1 | **Conexión al simulador** → `Snapshot` real de la cuenta del equipo | Reales (simulador) | `get_balance`, `get_portfolio`, `get_activities` |
+| 2 | **Perfil**: onboarding + "ya te conozco" a partir del historial, con **2 personas demo** (💎 holder y ⚡ inquieto) cuyos historiales usan **precios reales** | Personas: historial armado; precios reales | `get_price_history`, `get_asset_info` |
+| 3 | **Plata parada** sobre la cuenta real del simulador; `Hacerlo` **ejecuta** la caución o el FCI en el simulador | Reales | `get_caucion_rates`, `get_fci_funds`, `validate_caucion`, `place_caucion`, `validate_fci_subscription`, `subscribe_fci` |
+| 4 | **Antipánico**: se reproduce una caída real pasada sobre una persona demo | Precios reales | `get_price_history`, `get_asset_quote`, `create_stop_loss_or_take_profit` |
+| 5 | **Anti-euforia + rotación**: una persona "compró" en el pasado y hoy gana ≥ 15%; se rota a destinos del universo curado, **ejecutando** en el simulador | Precios reales | `validate_order`, `place_order` |
+| 6 | **Redactor con Claude** + chat "Explicame más" con las tools de lectura del MCP | | MCP connector |
+| 7 | **Telegram** (botones) + **panel de operador** | | |
+| 8 | **Deploy** (20% de la nota) | | |
+
+**Wow de personalización**: el **mismo evento** (por ejemplo, la caída) genera mensajes y opciones distintos para la persona holder y para la inquieta.
+
+### Va al pitch como roadmap
+Concentración en 3 ejes · USD por origen y colchón · motor de baches y calendario (aguinaldo, reportes, quarters) · noticias con búsqueda web · recompra opt-in · WhatsApp.
+
+### Reparto (propuesta)
+| Bloque | P1 Integración IOL | P2 Cerebro (+ Claude Code) | P3 Producto y demo |
+|---|---|---|---|
+| 13:05-14:00 | Conectar MCP (OAuth con el inspector) y API (password grant) a la cuenta del simulador. `app/iol_client.py` → `Snapshot`. Guardar un snapshot real en `fixtures/` | `market.py`, watchers de plata parada, antipánico y anti-euforia con tests | Bot de Telegram (envío + botones + callbacks) y API key del LLM |
+| 14:00-15:30 | Acciones: `validate_*` → `place_*` (caución, FCI, orden, stop loss) en el simulador | Perfil (dimensiones + arquetipo), personas demo, universo curado, motor de prioridad | Redactor con Claude (prompts por nivel y perfil), chat "Explicame más", panel de operador |
+| 15:30-16:30 | **Deploy** | Integración end-to-end con datos reales | Guion del pitch y slides |
+| 16:30-17:00 | Bugs de la demo | Bugs de la demo | **Grabar video de backup** |
