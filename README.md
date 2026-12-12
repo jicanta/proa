@@ -11,14 +11,14 @@ Los asistentes de inversión son **reactivos**: esperan a que preguntes. Pero el
 | Aviso | Cuándo dispara | Qué te ofrece |
 |---|---|---|
 | 💸 **Plata parada** | Saldo sin invertir mayor a `max(2% de la cuenta, $15.000)` durante 3 días hábiles | Simular una caución con costos reales · colocarla · "Ahora no" con motivo |
-| 📉 **Antipánico** | Una posición cae fuerte en 1 a 5 días. El umbral depende de tu temperamento (−5% si sos nervioso, −15% si aguantás) y de la volatilidad del activo | Mantener · vigilar un piso de precio · comprar más · vender una parte |
+| 📉 **Antipánico** | Una posición cae fuerte en 1 a 5 días. El umbral depende de tu temperamento (−5% si sos nervioso, −15% si aguantás) y de la volatilidad del activo | Mantener · proteger con un stop loss real · comprar más · vender una parte |
 | 🚀 **Anti-euforia** | Una posición gana 15% o más desde tu compra | Asegurar la ganancia · rotar una parte a 2 o 3 destinos elegidos para tu cartera · pasar a efectivo |
 
 Además:
 
 - **Perfil que se calcula solo.** Cinco dimensiones (riesgo, temperamento, conocimiento, liquidez, rotación) salen del onboarding y, sobre todo, de tu historial: lo que hacés pesa 70% y lo que decís, 30%. Se resumen en un arquetipo visible y corregible (💎 Holder de acero, ⚡ Trader inquieto, 🐢 Ahorrista cauto, 🎯 Estratega, 🧭 Explorador) y cambian con cada respuesta.
 - **El mismo evento, distinto mensaje.** Ante la misma caída, al holder Proa le ofrece mantener o comprar más; al nervioso, vigilar un piso o vender una parte.
-- **"Explicame más".** Un chat con Claude que conoce tu cuenta y responde a tu nivel.
+- **"Explicame más".** Un chat con Claude que conoce tu cuenta y **consulta en vivo las tools del MCP de IOL** (cotizaciones, tasas, fondos, curvas, eventos corporativos). Solo tiene habilitadas las de lectura.
 - **Glosario vivo.** Cada aviso enseña un concepto la primera vez y no lo repite.
 
 ## Cómo está hecho
@@ -37,7 +37,14 @@ Tres decisiones de diseño:
 2. **Cada texto de Claude se valida antes de enviarse.** Si aparece un número que no está en los datos, un activo fuera del universo curado, o falta el aviso legal, el mensaje se descarta y se envía la plantilla (`app/writer.py`, función `validate`).
 3. **Nada se ejecuta sin confirmación.** Toda operación pasa por estimar costos → mostrar el resumen → "✅ Confirmar".
 
-### Endpoints de IOL que usa
+### Cómo usa IOL
+
+Proa entra por las dos puertas de IOL:
+
+- **Servidor MCP** (`mcp.invertironline.com`, OAuth): en el chat, Claude elige y llama las tools de lectura (`get_asset_quote`, `get_caucion_rate`, `get_fci_funds`, `get_yield_curves`, `get_next_corporate_events`, etc.). "Proteger" crea el stop loss con `create_stop_loss_or_take_profit`, que solo existe en el MCP.
+- **API REST** (`api.iolinversiones.com`): el motor que vigila la cuenta, estima costos y ejecuta órdenes y cauciones.
+
+Endpoints REST:
 
 | Para qué | Endpoint |
 |---|---|
@@ -79,22 +86,12 @@ Otros comandos del bot: `/perfil` y `/revisar` (revisa la cuenta en el momento).
 ### Tests
 
 ```bash
-uv run pytest        # 35 tests: watchers, perfil, redactor y flujos completos del bot
+uv run pytest        # 36 tests: watchers, perfil, redactor y flujos completos del bot
 ```
 
 ## Deploy
 
-Hay un `Dockerfile` y un `railway.json`. Es un solo proceso: panel web, bot de Telegram (long polling) y loop proactivo.
-
-```bash
-railway login
-railway init                      # o `railway link` si el proyecto ya existe
-bash scripts/railway_vars.sh      # carga las variables y muestra la contraseña del panel
-railway up
-railway domain                    # URL pública del panel (usuario: proa)
-```
-
-Un mismo bot de Telegram solo puede tener **un proceso leyendo mensajes**: si está deployado, no lo corras también en local con el mismo token.
+Es un solo proceso (panel web, bot de Telegram y loop proactivo) definido en el `Dockerfile`. El paso a paso para subirlo a Railway, verificarlo y resolver problemas está en **[DEPLOY.md](DEPLOY.md)**.
 
 ## Variables de entorno
 
@@ -107,6 +104,7 @@ Un mismo bot de Telegram solo puede tener **un proceso leyendo mensajes**: si es
 | `PANEL_PASSWORD` | Si está, el panel pide usuario `proa` y esta contraseña |
 | `STATE_PATH` | Dónde se guarda el estado (por defecto `state.json`) |
 | `PROA_MODEL` | Modelo de Claude (por defecto `claude-opus-5-5`) |
+| `MCP_AUTH_PATH`, `IOL_MCP_AUTH_JSON` | Autorización del MCP de IOL (la genera `scripts/mcp_login.py`) |
 
 ⚠️ Proa opera solo por la API, que durante la hackathon apunta al simulador. **La web de IOL opera con dinero real.**
 
@@ -116,6 +114,7 @@ Un mismo bot de Telegram solo puede tener **un proceso leyendo mensajes**: si es
 app/
   snapshot.py      contrato: la foto de la cuenta que consumen todos
   iol_rest.py      cliente de la API de IOL · iol_client.py: respuestas de IOL → Snapshot
+  iol_mcp.py       cliente del servidor MCP de IOL (OAuth, tools, renovación de token)
   watchers/        idle_cash.py · drawdown.py · rally.py
   market.py        caídas, recuperaciones y volatilidad sobre el historial
   profile.py       dimensiones, arquetipos y "ya te conozco"
@@ -126,7 +125,7 @@ app/
   bot.py           flujos de Telegram · channels/telegram.py
   personas.py      personas demo sobre precios reales
   web.py           panel de operador, vista de impacto y arranque
-tests/             35 tests
+tests/             36 tests
 scripts/           pruebas de conexión con IOL y preparación de la cuenta
 docs/              investigación, bases del evento y pitch
 AGENTS.md          especificación completa y registro de decisiones
@@ -134,7 +133,7 @@ AGENTS.md          especificación completa y registro de decisiones
 
 ## Lo que sigue (roadmap)
 
-Concentración por activo, sector y moneda · dólares según su origen y colchón de ahorro · motor de baches con momentos de calendario (aguinaldo, reportes de empresas, cierres de trimestre) · noticias con fuente · recompra con plan definido por el usuario · WhatsApp · chat con las tools del MCP de IOL.
+Concentración por activo, sector y moneda · dólares según su origen y colchón de ahorro · motor de baches con momentos de calendario (aguinaldo, reportes de empresas, cierres de trimestre) · noticias con fuente · recompra con plan definido por el usuario · fondos comunes como destino de la plata parada (vía MCP) · WhatsApp.
 
 ---
 
