@@ -177,7 +177,12 @@ Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirl
 
 **Presupuesto diario de avisos**: depende del **perfil** y del **día**.
 - Usuario **activo** → presupuesto bajo. Usuario en **bache** → presupuesto más alto.
-- **Bache = relativo al ritmo propio del usuario.** Se mide como días sin operar (`get_activities`) ni interactuar con Proa, comparados con su intervalo habitual: si suele hacerlo cada semana, 10 días ya es bache; si lo hace una vez por mes, recién a los ~45 días. El MCP no muestra logins a la app.
+- **Bache = relativo al ritmo propio del usuario.** Se mide como días sin operar (`get_activities`) ni interactuar con Proa, comparados con su intervalo habitual. El MCP no muestra logins a la app.
+  - **Con historial (5 operaciones o más)**: bache cuando `días sin actividad > promedio entre actividades + k × desvío` del propio usuario (`k = 2` inicial). Un usuario regular entra en bache antes que uno errático con el mismo promedio.
+  - **Con poco historial**: plazo fijo de **30 días**.
+  - **Aprende**: el promedio y el desvío se recalculan con cada operación; "estoy bien así" sube `k`; dos avisos ignorados duplican la espera.
+  - **Respaldo**: adaptación simplificada del gráfico de control de Holtrop y Wieringa (2023) y, como plazo fijo, la *hiatus heuristic* (Artinger et al. 2018). `k` y los 30 días no están calibrados: se ajustan con datos de IOL. Fuentes en `docs/research/papers-y-evidencia.md` §7.
+  - **Estado**: definido, **no implementado**.
 - **Cómo reactiva Proa a alguien en bache**:
   - **"Mientras no mirabas..."**: lo que pasó con su cartera durante el bache.
   - **Momento de calendario** como excusa para escribir.
@@ -408,6 +413,7 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 | 14:05 | Plata parada ofrece solo **caución** | La REST no lista fondos comunes; la caución se estima y ejecuta por REST |
 | 14:05 | Personas demo sobre **GOOGL** con precios reales | Sus caídas históricas dan un buen contraste entre holder y nervioso |
 | 14:26 | Foco: reactivar inactivos, mantener activos y aumentar operaciones; el usuario ya no es solo el principiante | Es el problema que planteó el juez; más operaciones es la métrica de negocio de IOL |
+| 14:58 | Bache = promedio + k × desvío del propio usuario (k = 2); con poco historial, plazo fijo de 30 días | Tiene respaldo en la literatura de reactivación (Holtrop y Wieringa 2023; hiatus heuristic); reemplaza el "1,5 × ritmo" sin fuente |
 
 | 15:00 | Plata parada compara con los fondos de dinero de Mercado Pago, Ualá, Balanz y Cocos (TNA del último día, datos de CAFCI) | La competencia real del saldo quieto son las cuentas que rinden solas. Se apaga con `PROA_BENCHMARKS=off` |
 
