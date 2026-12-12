@@ -138,7 +138,7 @@ Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirl
 
 ### 2.8 Reglas globales de notificación
 
-**🎯 Objetivo principal (norte del producto)**: **reducir los baches de inactividad**, los períodos en que el usuario no mira su cuenta porque la bolsa no le llama la atención. A un usuario activo no hace falta avisarle tanto; a uno inactivo, sí. Encaja con el dato del pitch: más del 95% de las cuentas están dormidas.
+**🎯 Objetivo principal (norte del producto)**: **reducir los baches de inactividad**, los períodos en que el usuario no mira su cuenta porque la bolsa no le llama la atención. A un usuario activo no hace falta avisarle tanto; a uno inactivo, sí. Encaja con el dato del pitch: hay 24,6 M de cuentas comitentes, pero en un mes promedio solo ~1,09 M operan, menos de 1 de cada 20 (BYMA, mayo 2026). Ver la nota sobre cómo citarlo en `docs/pitch/estructura-pitch.md`.
 
 **Presupuesto diario de avisos**: depende del **perfil** y del **día**.
 - Usuario **activo** → presupuesto bajo. Usuario en **bache** → presupuesto más alto.

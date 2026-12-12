@@ -8,7 +8,8 @@
 > "Levanten la mano los que tienen plata en una cuenta de inversión que no tocaron en meses." / o: "¿Qué le preguntarías a tu broker si no sabés nada de inversiones? ... Nada. Ese es el problema."
 
 **0:15 · Problema (30 s)**
-- **Número grande para la slide**: en Argentina hay **24,6 millones de cuentas de inversión**, pero solo **~1,09 millones operan en un mes** (BYMA, mayo 2026). **Más del 95% están dormidas.**
+- **Número grande para la slide**: en Argentina hay **24,6 millones de cuentas de inversión**, pero solo **~1,09 millones operan en un mes** (BYMA, mayo 2026). **Menos de 1 de cada 20 cuentas opera en un mes.** BYMA lo dice así: *"1 de cada 21 personas de la población económicamente activa invirtió todos los meses"*.
+  - ⚠️ **No decir "el 95% está dormida".** El 95,6% es cuenta nuestra (1 − 1,09/24,6) y tiene tres problemas: (1) BYMA no define "cuenta operativa", y no operar en un mes no es estar dormida (un holder o alguien que solo tiene FCI puede no operar y estar invertido); (2) son 24,6 M de cuentas de 12,3 M de personas, ~2 por persona, y muchas son cuentas duplicadas en otros brokers; (3) el dato de operativas es un promedio mensual a fines de mayo. Fuente: https://www.byma.com.ar/newsroom/1-de-cada-2-personas-poblacion-economicamente-activa-tiene-cuenta-en-el-mercado-de-capitales (publicada el 2/7/2026).
 - 12,3 M de personas (55% de la PEA) ya tienen cuenta: el problema no es abrirla, es **usarla y entenderla**.
 - La plata quieta pierde: inflación de oct-2026 de **2,2% mensual / 33,1% interanual** (INDEC), y el plazo fijo paga una TNA de **16-24%**.
 - IOL tiene **+2 M de inversores** y fue **el primer broker argentino con MCP**. Pero ese MCP, como Bull IA o el Mago de Mercado Pago, es **reactivo**: le sirve al que ya sabe qué preguntar.
