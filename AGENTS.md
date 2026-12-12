@@ -2,7 +2,7 @@
 
 > Fuente de verdad para cualquier agente de código (Claude Code, Codex, Cursor, etc.) y para el equipo.
 > `CLAUDE.md` importa este archivo. Si cambia una decisión, **se actualiza acá primero**.
-> Última actualización: 2026-12-12 11:15 (antes del ping-pong de definición).
+> Última actualización: 2026-12-12 11:20 (ping-pong, ronda 1).
 
 ## 1. Contexto
 
@@ -18,12 +18,12 @@
 
 | | Tema | Valor |
 |---|---|---|
-| ❓ | Nombre | Candidatos: Proa, Che IOL, Brújula, Sereno, Copiloto |
+| ✅ | Nombre | **Proa** (proactivo; la proa va adelante) |
 | ✅ | Concepto | **Agente proactivo**: mira la cuenta de IOL y **te escribe primero** cuando pasa algo que importa |
 | ✅ | Usuario | Inversor **principiante** de IOL (cuenta abierta y fondeada, pero no sabe qué preguntar) |
-| ❓ | Canal | Propuesta: Telegram (bot con botones inline) |
+| ❓ | Canal | El equipo prefiere **WhatsApp** si sale rápido; Telegram como alternativa. Ver §9 |
 | ❓ | Watchers del MVP | Propuesta: plata parada, cobro que viene, caída/antipánico (ver tabla en idea-principal) |
-| ❓ | Momento "wow" de la demo | Propuesta: plata parada → Explicame más → Simular (`validate_caucion`) → link de confirmación |
+| ✅ | Héroe de la demo | **Plata parada**: aviso → Explicame más → Simular (`validate_caucion` / `validate_fci_subscription`) → link de confirmación de IOL |
 | ❓ | Personalización | Propuesta: onboarding de 3 preguntas → nivel 0 a 3 + glosario de conceptos vistos |
 
 ### Formato de cada mensaje proactivo
@@ -115,10 +115,11 @@ tests/               # tests de watchers contra fixtures
 
 Se van completando y moviendo a las secciones de arriba.
 
-- [ ] Nombre del producto
-- [ ] Canal (Telegram / web / otro)
-- [ ] Watchers del MVP y cuál es el héroe de la demo
-- [ ] Camino de acceso a datos (A / B / C) según lo que funcione en la prueba de OAuth
+- [x] Nombre del producto → Proa
+- [ ] Canal: ¿WhatsApp (Meta Cloud API o Twilio) o Telegram?
+- [x] Héroe de la demo → plata parada
+- [ ] Resto de los watchers del MVP
+- [ ] Camino de acceso a datos (A / B / C). **Nadie probó el MCP todavía: es la tarea #1**
 - [ ] Alcance de la conversación libre ("Explicame más": ¿chat abierto o respuesta única?)
 - [ ] ¿Hay UI web además del canal? (dashboard de "conceptos aprendidos")
 - [ ] Roles del equipo (P1 integración, P2 cerebro, P3 producto/demo)
@@ -131,3 +132,5 @@ Se van completando y moviendo a las secciones de arriba.
 |---|---|---|
 | 09:50 | Idea: agente proactivo para principiantes | Diferencia frente a los "chats más" que harán otros equipos; le sirve al negocio de IOL (activación y retención) |
 | 09:50 | Detección determinística + LLM que redacta | Sin números inventados, auditable, defendible ante compliance |
+| 11:20 | Nombre: **Proa** | Corto; "proactivo" está en el nombre |
+| 11:20 | Héroe de la demo: **plata parada** | Pega en activación (cuentas fondeadas que no invierten) y se demuestra con datos reales aunque el mercado esté cerrado |
