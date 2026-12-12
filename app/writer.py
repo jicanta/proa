@@ -87,16 +87,16 @@ def _antipanico(f: dict, profile: Profile) -> str:
              f"unos {fmt.money(f['perdida_ars'])} menos"
              + (f" ({fmt.pct(f['impacto_cartera'])} del total)." if f.get("impacto_cartera") else ".")]
     n, r = f["caidas_parecidas_3a"], f["recuperadas"]
+    umbral = fmt.pct(abs(f["umbral_parecidas"]), 0)
     if n:
         rec = f", en unos {f['dias_promedio_recuperacion']} días en promedio" if f.get("dias_promedio_recuperacion") else ""
-        lines.append(f"En los últimos 3 años {s} tuvo {n} caídas parecidas y se recuperó de {r}{rec}.")
+        lines.append(f"En los últimos 3 años {s} tuvo {n} caídas de más de {umbral}. Recuperó el precio previo en {r} de ellas{rec}.")
     else:
-        lines.append(f"En los últimos 3 años {s} no tuvo una caída así de fuerte: es un movimiento fuera de lo común.")
+        lines.append(f"En los últimos 3 años {s} no tuvo otra caída de más de {umbral}: es un movimiento fuera de lo común.")
     if f.get("historia_propia"):
         h = f["historia_propia"][-1]
         hizo = "vendiste" if h["vendio"] else "no vendiste"
-        desde = f" Desde ese día el precio hizo {fmt.pct(h['variacion_desde_entonces'])}." if h.get("variacion_desde_entonces") is not None else ""
-        lines.append(f"Ya te pasó: en la caída del {fmt.day(h['fecha'])} {hizo}.{desde}")
+        lines.append(f"Ya te pasó algo así: en la caída del {fmt.day(h['fecha'])} {hizo}.")
     if profile.temperamento >= 60:
         lines.append("Vos solés aguantar estas caídas. No hace falta hacer nada, pero estas son tus opciones.")
     elif profile.temperamento < 40:
@@ -107,9 +107,12 @@ def _antipanico(f: dict, profile: Profile) -> str:
 def _anti_euforia(f: dict) -> str:
     s = f["symbol"]
     lines = [f"🚀 {s} subió {fmt.pct(f['ganancia_pct'])} desde que la compraste: vas ganando "
-             f"{fmt.money(f['ganancia_ars'])}.",
-             f"Hoy pesa {fmt.pct(f['peso_hoy'], 0)} de lo que tenés invertido (cuando la compraste era "
-             f"{fmt.pct(f['peso_al_comprar'], 0)}). Si se da vuelta, te pega más que antes."]
+             f"{fmt.money(f['ganancia_ars'])}."]
+    if f["peso_hoy"] >= 0.99:
+        lines.append("Es lo único que tenés invertido: toda tu ganancia depende de un solo activo.")
+    elif f["peso_hoy"] - f["peso_al_comprar"] >= 0.01:
+        lines.append(f"Hoy pesa {fmt.pct(f['peso_hoy'], 0)} de lo que tenés invertido (cuando la compraste era "
+                     f"{fmt.pct(f['peso_al_comprar'], 0)}). Si se da vuelta, te pega más que antes.")
     dests = []
     for d in f.get("destinos", []):
         ej = f" (por ejemplo {', '.join(d['examples'])})" if d["examples"] else ""

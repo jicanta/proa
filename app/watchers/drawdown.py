@@ -54,7 +54,8 @@ def check(snap: Snapshot, profile: Profile, reserved_ars: float = 0.0) -> list[E
             continue
 
         # historia del activo: caídas parecidas antes de esta
-        past = [e for e in find_drop_episodes(bars[:-config.DRAWDOWN_WINDOW - 1], min_drop=drop * 0.8)
+        similar = min(-0.08, drop / 2)  # "caídas parecidas": de al menos la mitad de esta, y de más de 8%
+        past = [e for e in find_drop_episodes(bars[:-config.DRAWDOWN_WINDOW - 1], min_drop=similar)
                 if e.start >= snap.as_of - timedelta(days=3 * 365)]
         recovered = [e for e in past if e.recovered]
         avg_days = round(sum(e.days_to_recover for e in recovered) / len(recovered)) if recovered else None
@@ -80,7 +81,7 @@ def check(snap: Snapshot, profile: Profile, reserved_ars: float = 0.0) -> list[E
                    "precio_antes": ref.close, "precio_hoy": bars[-1].close,
                    "perdida_ars": round(loss_ars, 2),
                    "impacto_cartera": round(loss_ars / (total + loss_ars), 4) if total else None,
-                   "caidas_parecidas_3a": len(past), "recuperadas": len(recovered),
+                   "caidas_parecidas_3a": len(past), "umbral_parecidas": round(similar, 4), "recuperadas": len(recovered),
                    "dias_promedio_recuperacion": avg_days, "historia_propia": propias,
                    "umbral_usado": round(threshold(profile, vol), 4)},
             concept="volatilidad", actions=_actions(profile, has_cash),

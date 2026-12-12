@@ -31,6 +31,14 @@ CATEGORY_LABEL = {
     "liquidez": "Efectivo que rinde (caución o FCI money market)",
 }
 
+CATEGORY_SHORT = {
+    "etf_amplio": "ETFs amplios",
+    "megacaps": "megacaps tecnológicas",
+    "argentina": "acciones argentinas",
+    "renta_fija": "renta fija",
+    "liquidez": "efectivo que rinde",
+}
+
 UNIVERSE: list[Item] = [
     Item("SPY", "S&P 500 (CEDEAR)", "etf_amplio", AssetType.CEDEAR, Currency.ARS),
     Item("QQQ", "Nasdaq 100 (CEDEAR)", "etf_amplio", AssetType.CEDEAR, Currency.ARS),
@@ -103,7 +111,7 @@ def suggest_destinations(snap: Snapshot, profile: Profile, exclude: str, n: int 
     huecos = [c for c in prefs if weights.get(c, 0) < 0.05 and examples(c)]
     if huecos:
         c = huecos[0]
-        out.append(Destination("hueco", c, examples(c), f"No tenés nada en {CATEGORY_LABEL[c].lower()}: diversifica."))
+        out.append(Destination("hueco", c, examples(c), f"No tenés nada en {CATEGORY_SHORT[c]}: te diversifica."))
 
     excluded_item = BY_SYMBOL.get(exclude)
     if profile.riesgo >= 50 and excluded_item and excluded_item.sector:

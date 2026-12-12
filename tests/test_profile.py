@@ -30,6 +30,7 @@ def test_nervioso_que_vendio_en_las_caidas_y_dijo_que_no():
 
 def test_arquetipos():
     assert Profile(riesgo=20, liquidez=80).archetype.endswith("Ahorrista cauto")
+    assert Profile(riesgo=20, liquidez=90, temperamento=90, rotacion=10).archetype.endswith("Holder de acero")
     assert Profile(rotacion=80, temperamento=20).archetype.endswith("Trader inquieto")
     assert Profile(temperamento=90, rotacion=10).archetype.endswith("Holder de acero")
     assert Profile(conocimiento=3).archetype.endswith("Estratega")

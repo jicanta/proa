@@ -5,11 +5,12 @@ Spec en AGENTS.md §2.4. Lo que hace pesa más que lo que dice (70/30).
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app import fmt
 from app.market import find_drop_episodes, price_on
 from app.snapshot import RENTA_VARIABLE, ActivityKind, Snapshot
 
@@ -37,12 +38,13 @@ class Profile(BaseModel):
 
     @property
     def archetype(self) -> str:
+        # Primero lo que más define a la persona: cómo reacciona cuando el mercado se mueve.
+        if self.temperamento >= 65 and self.rotacion < 50:
+            return "💎 Holder de acero"
+        if self.temperamento < 40:
+            return "⚡ Trader inquieto"
         if self.riesgo < 35 and self.liquidez >= 60:
             return "🐢 Ahorrista cauto"
-        if self.rotacion >= 65 and self.temperamento < 45:
-            return "⚡ Trader inquieto"
-        if self.temperamento >= 65 and self.rotacion < 40:
-            return "💎 Holder de acero"
         if self.conocimiento >= 2:
             return "🎯 Estratega"
         return "🧭 Explorador"
@@ -76,10 +78,11 @@ def from_history(snap: Snapshot) -> tuple[dict[str, float], list[str]]:
     evidence: list[str] = []
     total = snap.total_value_ars()
 
-    # riesgo: peso de renta variable en la cartera
-    if total > 0 and snap.positions:
+    # riesgo: peso de renta variable dentro de lo invertido (el efectivo se mide aparte, en liquidez)
+    invested = sum(snap.to_ars(p.value, p.currency) for p in snap.positions)
+    if invested > 0:
         rv = sum(snap.to_ars(p.value, p.currency) for p in snap.positions if p.asset_type in RENTA_VARIABLE)
-        dims["riesgo"] = _clamp(rv / total * 100)
+        dims["riesgo"] = _clamp(rv / invested * 100)
 
     # liquidez: qué parte de la cuenta está en efectivo
     if total > 0:
@@ -88,10 +91,10 @@ def from_history(snap: Snapshot) -> tuple[dict[str, float], list[str]]:
 
     trades = [a for a in snap.activities if a.kind in (ActivityKind.COMPRA, ActivityKind.VENTA)]
 
-    # rotacion: operaciones por mes en los últimos 6 meses (8/mes o más = 100)
+    # rotacion: operaciones por mes en los últimos 6 meses (4 por mes o más = 100)
     recent = [a for a in trades if a.date >= snap.as_of - timedelta(days=180)]
     if trades:
-        dims["rotacion"] = _clamp(len(recent) / 6 / 8 * 100)
+        dims["rotacion"] = _clamp(len(recent) / 6 / 4 * 100)
 
     # conocimiento: variedad de instrumentos usados
     kinds = {p.asset_type for p in snap.positions}
@@ -100,6 +103,7 @@ def from_history(snap: Snapshot) -> tuple[dict[str, float], list[str]]:
 
     # temperamento: ¿vendió en las caídas fuertes de lo que tenía?
     held, panic = 0, 0
+    dated: list[tuple[date, str]] = []
     for symbol in {a.symbol for a in trades if a.symbol}:
         bars = snap.history(symbol)
         buys = [a for a in trades if a.symbol == symbol and a.kind == ActivityKind.COMPRA]
@@ -114,17 +118,27 @@ def from_history(snap: Snapshot) -> tuple[dict[str, float], list[str]]:
                 and ep.start <= a.date <= ep.bottom + timedelta(days=10)
                 for a in trades
             )
-            label = f"{ep.start.strftime('%d/%m/%Y')}"
+            now = price_on(bars, snap.as_of)
+            since = now / ep.pre_price - 1 if now else None
+            head = f"En la caída de {symbol} del {fmt.day(ep.start)} (bajó {fmt.pct(abs(ep.drop), 0)})"
             if sold:
                 panic += 1
-                evidence.append(f"En la caída de {symbol} de {label} ({ep.drop:.0%}) vendiste.")
+                tail = f" Desde ese día el precio subió {fmt.pct(since, 0)}." if since and since > 0 else ""
+                dated.append((ep.start, f"{head} vendiste.{tail}"))
             else:
                 held += 1
-                now = price_on(bars, snap.as_of)
-                since = f" Desde ahí, {symbol} hizo {now / ep.pre_price - 1:+.0%}." if now else ""
-                evidence.append(f"En la caída de {symbol} de {label} ({ep.drop:.0%}) no vendiste.{since}")
+                tail = f" Desde ese día subió {fmt.pct(since, 0)}." if since and since > 0 else ""
+                dated.append((ep.start, f"{head} no vendiste.{tail}"))
     if held + panic:
         dims["temperamento"] = held / (held + panic) * 100
+        if panic == 0:
+            resumen = f"Viviste {held} caídas fuertes con lo que tenías y no vendiste en ninguna."
+        elif held == 0:
+            resumen = f"Viviste {panic} caídas fuertes con lo que tenías y vendiste en todas."
+        else:
+            resumen = f"Viviste {held + panic} caídas fuertes con lo que tenías: aguantaste {held} y vendiste en {panic}."
+        evidence.append(resumen)
+    evidence += [text for _, text in sorted(dated)[-2:]]  # las dos más recientes
 
     return dims, evidence
 
@@ -136,7 +150,10 @@ def build_profile(snap: Snapshot, onboarding: Onboarding | None) -> Profile:
     profile = base.model_copy()
     for dim, value in dims.items():
         prior = getattr(base, dim)
-        setattr(profile, dim, BEHAVIOR_WEIGHT * value + (1 - BEHAVIOR_WEIGHT) * prior)
+        if dim == "conocimiento":  # lo que usó no le resta a lo que dice saber
+            setattr(profile, dim, max(value, prior) if onboarding else value)
+        else:
+            setattr(profile, dim, BEHAVIOR_WEIGHT * value + (1 - BEHAVIOR_WEIGHT) * prior)
     profile.evidence = evidence
     # Lo que dice contradice lo que hace: lo registramos para decirlo con tacto.
     if onboarding and "temperamento" in dims and abs(dims["temperamento"] - base.temperamento) >= 40:
