@@ -133,6 +133,25 @@ Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirl
 
 **Demo**: se **reproduce una caída real del pasado**. Se elige una fecha en que un activo de la cartera cayó fuerte y Proa "viaja" a ese día con los precios reales del historial. No se inventa ningún número.
 
+### 2.8 Reglas globales de notificación
+
+**🎯 Objetivo principal (norte del producto)**: **reducir los baches de inactividad**, los períodos en que el usuario no mira su cuenta porque la bolsa no le llama la atención. A un usuario activo no hace falta avisarle tanto; a uno inactivo, sí. Encaja con el dato del pitch: más del 95% de las cuentas están dormidas.
+
+**Presupuesto diario de avisos**: depende del **perfil** y del **día**.
+- Usuario **activo** → presupuesto bajo. Usuario en **bache** → presupuesto más alto y umbrales más sensibles. ❓ Falta definir "bache".
+- **Días de mercado extremo** (tipo "black monday") → **no hay límite**. ❓ Falta definir "extremo".
+- **Momentos de calendario con más avisos** (❓ alcance en la próxima ronda):
+  - **Aguinaldo**: el SAC se paga hasta el 30/6 (con plazo hasta los primeros días hábiles de julio) y el 18/12. ⚠️ El equipo dijo fin de julio/agosto: confirmar si se refería a esto.
+  - **Pago de bonus** de empresas.
+  - **Cierres de quarter**.
+  - **Reportes de resultados** de empresas que el usuario tiene (⚠️ verificar si `get_next_corporate_events` los incluye; si no, búsqueda web).
+
+**Avisos simultáneos**: se combinan en un solo mensaje **solo si las acciones entran en los 3 botones de WhatsApp**. Si no, van en **mensajes separados**.
+
+**Prioridad**: **urgencia × impacto en $**. Primero lo urgente (caída en curso, suba que se puede dar vuelta); plata parada y concentración pueden esperar unas horas.
+
+**Horarios**: los avisos urgentes, en horario de mercado (11 a 17 h). Los no urgentes, de 9 a 21. **Silencio de 21 a 9**: lo que surge de noche espera a la mañana.
+
 ### 2.4 Personalización y perfiles (el corazón del producto)
 
 **Representación**: **dimensiones numéricas** calculadas en código (mueven los umbrales) + un **arquetipo** con nombre (lo que ve el usuario y se muestra en la demo).
@@ -272,7 +291,8 @@ Se van completando y moviendo a las secciones de arriba.
 - [ ] ⚠️ Público: ya no es solo el principiante. Revisar el pitch
 - [ ] 🗣️ Preguntar al mentor: ¿IOL acepta que el agente nombre activos puntuales? ¿Con qué condiciones?
 - [x] Watcher antipánico (§2.7)
-- [ ] Reglas globales de notificación (límite por día, horarios, prioridad entre watchers)
+- [x] Reglas globales: prioridad, horarios y simultáneos (§2.8)
+- [ ] Reglas globales: definir bache, día extremo y momentos de calendario
 - [x] Personalización: estructura, señales, arranque y transparencia (§2.4)
 - [x] Personalización: dimensiones, arquetipos, pesos y velocidad
 - [ ] Roles del equipo (propuesta en §11)
@@ -321,3 +341,6 @@ Se van completando y moviendo a las secciones de arriba.
 | 13:00 | 5 dimensiones y 5 arquetipos; el comportamiento pesa 70%; actualización con media móvil | Lo que el usuario hace predice mejor que lo que dice; el cambio de perfil se ve en vivo |
 | 13:10 | Antipánico: umbral según temperamento y volatilidad; 4 tipos de contexto (noticias con búsqueda web); 4 acciones | Calma al nervioso a tiempo y suma la oportunidad de promediar |
 | 13:10 | Demo de caídas = reproducir una caída real pasada | Ningún número inventado en la demo |
+| 13:20 | **Norte del producto: reducir los baches de inactividad** | Usuario activo = avisar menos; usuario inactivo = avisar más |
+| 13:20 | Presupuesto de avisos según perfil y día; sin límite en días extremos; más avisos en momentos de calendario (aguinaldo, bonus, quarters, reportes) | La plata nueva y los eventos de mercado son los mejores momentos para reactivar |
+| 13:20 | Prioridad urgencia × $; horario de mercado + silencio nocturno; simultáneos separados si no entran en 3 botones | |
