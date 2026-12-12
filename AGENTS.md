@@ -110,11 +110,14 @@ Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirl
   - otro sector
   - renta fija
   - efectivo (queda parado o va a un FCI money market, según la preferencia del onboarding)
-- **Tomar ganancia a efectivo**: ese saldo queda **reservado** (no dispara plata parada como si fuera olvido) y Proa avisa cuando aparece una oportunidad para invertirlo. Si **la misma acción cae fuerte**, sugiere recomprarla. ❓ Cómo encaja con el principio #3 (§3): siguiente ronda.
+- **Tomar ganancia a efectivo**: ese saldo queda **reservado** (no dispara plata parada como si fuera olvido) y Proa avisa cuando aparece una oportunidad para invertirlo.
+  - **Recompra**: si **la misma acción cae fuerte** desde el precio de venta, Proa sugiere recomprarla.
+  - Qué cuenta como "fuerte" depende del **temperamento** del usuario según su historial (§2.4): si es nervioso, el umbral es más bajo y avisa antes; si mantiene sus posiciones pase lo que pase, el umbral es más alto.
 
 **Activos puntuales: sí, además de categorías.** Ejemplos que dio el mentor: ETFs/CEDEARs amplios (**SPY, QQQ**), **FANG+** (megacaps de moda) y **MERVAL**.
 - ⚠️ CNV: igual conviene confirmar con el mentor las condiciones (idoneidad según el perfil, disclaimer).
-- ❓ Qué universo de activos se puede nombrar: siguiente ronda.
+- **Universo curado en código** (unos 20-30 instrumentos por categoría): ETFs/CEDEARs amplios (SPY, QQQ, FANG+), Argentina (MERVAL vía ARGT o FCI indexado), bonos soberanos líquidos, LECAPs, FCIs money market. **El LLM solo puede mencionar activos de esa lista** (se valida en código antes de enviar).
+- **Cada aviso muestra 2-3 destinos** elegidos por perfil y huecos de la cartera, más un botón "Ver más opciones" (por el límite de 3 botones de WhatsApp).
 
 ### 2.4 Personalización y segmentación de perfiles (pendiente)
 
@@ -131,7 +134,7 @@ Entradas: onboarding, cartera actual e historial de decisiones ante notificacion
 
 1. **Detección determinística + explicación con LLM.** Los watchers son código puro sobre datos del MCP. El LLM **no decide cuándo molestar** y **no calcula números**: solo redacta, adapta el nivel y conversa.
 2. **Los números vienen del MCP o del código, nunca del LLM.** Si falta un dato, el mensaje lo dice.
-3. **Proactivo para el bienestar, no para el engagement.** Ningún watcher dispara por "oportunidad de mercado" ni empuja a operar más. Se empuja a entender, diversificar, no entrar en pánico y no dejar la plata perdiendo contra la inflación.
+3. **Proactivo y calibrado a cada usuario.** Proa avisa sobre riesgos *y* oportunidades (recompras, destinos para el efectivo), pero cada umbral se ajusta al perfil y al historial del usuario. El ruido se controla con un límite diario y con personalización, no prohibiendo tipos de aviso. *(Cambiado a las 12:45: antes prohibía los avisos por oportunidad de mercado. La respuesta del pitch sobre la FCA en `docs/` quedó obsoleta.)*
 4. **Humano en el loop.** El agente nunca opera solo.
 5. **La demo es el producto.** Lo que no se ve en la demo no existe para el jurado.
 
@@ -142,6 +145,7 @@ Entradas: onboarding, cartera actual e historial de decisiones ante notificacion
 - **Prohibido para el agente y para cualquier código del repo**: ejecutar `accept_ddjj`.
 - **Prohibido para agentes de código** (Claude Code, etc.) durante el desarrollo: llamar `place_order`, `place_caucion`, `subscribe_fci`, `redeem_fci`, `cancel_order`, `create_/delete_stop_loss_or_take_profit` o los endpoints REST equivalentes. Si hace falta probar un flujo operativo, se usa `validate_*` / `estimate` o fixtures, y lo ejecuta un humano.
 - Allowlist de tools del MCP explícita en el código (lectura + `validate_*` por defecto).
+- Los activos que nombra Proa salen del universo curado (§2.6); si el LLM menciona otro, el mensaje se rechaza y se regenera.
 - Anti-spam: máximo N mensajes por día, dedupe por evento, "Ahora no" que silencia.
 - Log de cada mensaje enviado con su evento disparador (auditable).
 
@@ -223,7 +227,8 @@ Se van completando y moviendo a las secciones de arriba.
 - [ ] 🚨 API key de LLM (no hay)
 - [x] Detalle de plata parada (§2.3)
 - [x] Watcher concentración (falta la fórmula del umbral, en §2.4)
-- [ ] Watcher suba fuerte / anti-euforia (§2.6)
+- [x] Watcher suba fuerte / anti-euforia (§2.6)
+- [ ] ⚠️ Público: ya no es solo el principiante. Revisar el pitch
 - [ ] 🗣️ Preguntar al mentor: ¿IOL acepta que el agente nombre activos puntuales? ¿Con qué condiciones?
 - [ ] Watcher antipánico
 - [ ] Reglas globales de notificación (límite por día, horarios, prioridad entre watchers)
@@ -267,3 +272,6 @@ Se van completando y moviendo a las secciones de arriba.
 | 12:35 | Anti-euforia: disparo por +15% desde la compra y más peso en la cartera; rotación con 5 destinos | Ganancia concreta del usuario, no ruido de mercado |
 | 12:35 | Proa nombra activos puntuales además de categorías (SPY, QQQ, FANG+, MERVAL) | Pedido del mentor: más accionable |
 | 12:35 | Onboarding suma la pregunta: ¿efectivo parado o en money market? | Define el destino "efectivo" y la plata reservada |
+| 12:45 | **Se elimina la regla de no avisar oportunidades.** Proa avisa riesgos y oportunidades, calibrados por perfil e historial | Decisión del equipo: más proactivo y accionable |
+| 12:45 | Universo curado de activos en código, 2-3 destinos por aviso | Auditable; el LLM no puede inventar activos |
+| 12:45 | Umbral de recompra según el temperamento del usuario | Nervioso → avisa antes; holder → más tolerancia |
