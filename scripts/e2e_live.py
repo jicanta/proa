@@ -52,6 +52,9 @@ class Capture:
 
 
 OPERAR = "--sin-operar" not in sys.argv
+MCP = iol_mcp.authorized()  # en una máquina sin la autorización del MCP, esas verificaciones se saltean
+if not MCP:
+    print("ℹ️  El MCP de IOL no está autorizado en esta máquina: se saltean el stop loss real y el chat con tools.")
 results = []
 iol = IOLRest()
 bot = Bot(Capture(), iol)
@@ -138,8 +141,14 @@ check("Tomi: llega el antipánico", status.startswith("Enviado"), status)
 show("ANTIPÁNICO TOMI")
 tap_suffix(":proteger")
 tap_prefix("fl:", 1)  # 10% abajo
-check("proteger: ofrece un stop loss real", "Stop loss en GOOGL" in tg.text)
-if OPERAR:
+if not MCP:
+    check("proteger: sin MCP, Proa vigila el piso", "GOOGL" in bot.state.floors)
+    bot.state.floors.clear()
+else:
+    check("proteger: ofrece un stop loss real", "Stop loss en GOOGL" in tg.text)
+if not MCP:
+    pass
+elif OPERAR:
     tap_prefix("ok:")
     listing = iol_mcp.call_tool("get_stop_loss_and_take_profit")
     stops = [s for s in json.loads(listing or "[]") if s.get("asset") == "GOOGL" and s.get("type") == "stop_loss"]
@@ -180,8 +189,26 @@ else:
 
 # 5. Chat libre con el MCP
 say("¿Cuánto paga hoy la caución a 7 días?")
-check("chat libre: responde consultando el MCP de IOL", "Consulté en IOL (MCP)" in tg.text)
+if MCP:
+    check("chat libre: responde consultando el MCP de IOL", "Consulté en IOL (MCP)" in tg.text)
+else:
+    check("chat libre: responde (sin MCP en esta máquina)", "Info educativa" in tg.text)
 show("CHAT LIBRE")
+
+# 5b. Calendario: aguinaldo (fecha real) y resultados de GOOGL (viajando a la fecha)
+from app import calendar_events  # noqa: E402
+
+bot.set_persona(None)
+upcoming = bot.upcoming()
+print("próximas fechas:", [(i.day.isoformat(), i.kind, i.symbol) for i in upcoming[:8]])
+for kind in ("aguinaldo", "resultados"):
+    item = next((i for i in upcoming if i.kind == kind), None)
+    if item is None:
+        check(f"calendario: hay una fecha de {kind}", False, "la fuente no devolvió nada")
+        continue
+    status = bot.run_scenario("calendario", item=calendar_events.item_key(item))
+    check(f"calendario: llega el aviso de {kind}", status.startswith("Enviado") and bot.state.log[-1].get("llm") is True, status)
+    show(f"CALENDARIO {kind.upper()}")
 
 # 6. Ahora no → silencia
 bot.set_persona(None)

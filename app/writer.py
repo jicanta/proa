@@ -43,6 +43,12 @@ CONCEPTS = {
         "📘 Rebalanceo: vender parte de lo que más subió para volver a los pesos objetivo de la cartera. "
         "Realiza ganancia y baja la concentración.",
     ),
+    "resultados": (
+        "📘 Resultados trimestrales: cada tres meses las empresas cuentan cuánto vendieron y cuánto ganaron. "
+        "Si el número sorprende, el precio puede moverse fuerte ese día.",
+        "📘 Resultados trimestrales: la reacción del precio depende de la sorpresa frente a lo esperado, "
+        "no del resultado en sí.",
+    ),
     "costo_de_oportunidad": (
         "📘 Costo de oportunidad: lo que dejás de ganar por tener la plata quieta.",
         "📘 Costo de oportunidad: rendimiento de la mejor alternativa de riesgo similar que no se tomó.",
@@ -147,9 +153,56 @@ OPTION_TEXT = {
 
 
 def _options(event: Event) -> str:
-    """Las opciones del texto son exactamente las de los botones."""
-    names = [OPTION_TEXT[a.id] for a in event.actions if a.id in OPTION_TEXT]
-    return "Tus opciones: " + " · ".join(names) + "." if names else ""
+    """Las opciones del texto son exactamente las de los botones, más la de no hacer nada."""
+    ids = [a.id for a in event.actions if a.id in OPTION_TEXT]
+    if not ids:
+        return ""
+    names = [OPTION_TEXT[i] for i in ids]
+    if "mantener" not in ids:
+        names.append("no hacer nada")  # siempre es una opción válida, y decirlo evita empujar a operar
+    return "Tus opciones: " + " · ".join(names) + "."
+
+
+WEEKDAYS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+
+def _when(f: dict) -> str:
+    """'el viernes 18/12/2026 (en 6 días)'."""
+    from datetime import date as _date
+    d = _date.fromisoformat(f["fecha"])
+    cuando = "hoy" if f["dias"] == 0 else "mañana" if f["dias"] == 1 else f"en {f['dias']} días"
+    return f"el {WEEKDAYS[d.weekday()]} {fmt.day(d)} ({cuando})"
+
+
+def _calendario(f: dict) -> str:
+    tipo = f["tipo"]
+    if tipo == "aguinaldo":
+        lines = [f"📅 Se paga la {f['detalle']} cuota del aguinaldo {_when(f)}.",
+                 "Si vas a sumar plata a tu cuenta, es un buen momento para decidir de antemano qué querés hacer con ella, "
+                 "así no queda quieta."]
+        if f.get("monto", 0) >= 1000:
+            lines.append(f"Hoy ya tenés {fmt.money(f['monto'])} sin invertir.")
+        for o in f.get("opciones", [])[:1]:
+            lines.append(f"{o['label']} en IOL: hoy paga {fmt.pct(o['tna'])} anual. La tasa cambia todos los días.")
+        return "\n\n".join(lines)
+    if tipo == "trimestre":
+        detalle = " · ".join(f"{p['symbol']} {'+' if p['ganancia_pct'] >= 0 else '−'}{fmt.pct(abs(p['ganancia_pct']))}"
+                             for p in f["posiciones"])
+        return (f"📅 El trimestre cierra {_when(f)}.\n\nTu cuenta hoy: {fmt.money(f['invertido'])} invertidos y "
+                f"{fmt.money(f['efectivo'])} en efectivo.\n\nDesde que compraste cada activo: {detalle}.")
+    if tipo == "elecciones":
+        return (f"📅 Hay elecciones {f['detalle']} {_when(f)}.\n\nEn las semanas previas a una elección los activos "
+                f"argentinos suelen moverse más de lo habitual, para arriba o para abajo.\n\n"
+                f"Hoy el {fmt.pct(f['peso_argentina'], 0)} de lo que tenés invertido son activos argentinos.")
+    if tipo == "resultados":
+        return (f"📅 {f['symbol']} presenta sus resultados trimestrales {_when(f)}. Es una fecha estimada.\n\n"
+                f"{f['symbol']} es el {fmt.pct(f['peso'], 0)} de lo que tenés invertido. En esos días el precio suele moverse "
+                "más de lo habitual, para arriba o para abajo.")
+    if tipo == "cobro":
+        que = "queda definido quién cobra el próximo dividendo" if f.get("detalle") == "ex-dividendo" else "tiene un pago"
+        return (f"📅 Tu {f['symbol']} {que} {_when(f)}.\n\nCuando la plata entre a tu cuenta te aviso, "
+                "para que decidas qué hacer con ella.")
+    return ""
 
 
 def render(event: Event, profile: Profile, seen: list[str]) -> str:
@@ -161,6 +214,8 @@ def render(event: Event, profile: Profile, seen: list[str]) -> str:
         body = _antipanico(f, profile)
     elif event.kind == "anti_euforia":
         body = _anti_euforia(f)
+    elif event.kind == "calendario":
+        body = _calendario(f)
     elif event.kind == "piso":
         body = (f"🛟 {f['symbol']} tocó el piso que me pediste vigilar: está en {fmt.money(f['precio'])} "
                 f"(tu piso era {fmt.money(f['piso'])}). Vos decidís qué hacer.")
@@ -189,8 +244,18 @@ def _numbers(text: str) -> set[str]:
     return {m.strip(".,") for m in NUM.findall(text)}
 
 
+# Lenguaje de recomendación: Proa informa y muestra opciones, no dice qué conviene hacer.
+BANNED = re.compile(
+    r"\b(te conviene|les conviene|conviene que|lo que conviene|deber[ií]as|ten[eé]s que|te recomiendo|recomendamos|"
+    r"te sugiero|sugerimos|lo mejor es|la mejor opci[oó]n|sin duda|seguro que|garantizad[oa]|compr[aá] ya|vend[eé] ya)\b",
+    re.IGNORECASE)
+
+
 def validate(original: str, rewritten: str, allowed_symbols: set[str]) -> str | None:
     """Devuelve el motivo del rechazo, o None si el texto es seguro para enviar."""
+    banned = BANNED.search(rewritten)
+    if banned:
+        return f"lenguaje de recomendación: «{banned.group(0)}»"
     extra = _numbers(rewritten) - _numbers(original)
     if extra:
         return f"números que no están en los datos: {sorted(extra)}"
@@ -209,7 +274,7 @@ Te paso un mensaje ya armado con datos verificados. Reescribilo para esta person
 Reglas, sin excepción:
 - Español rioplatense, cálido y directo. Como un amigo que sabe de finanzas, no como un banco.
 - No agregues ni cambies ningún número, fecha, porcentaje ni nombre de activo: usá solo los del mensaje.
-- No recomiendes comprar ni vender nada puntual: describí opciones.
+- No recomiendes nada: describí opciones. No uses "te conviene", "deberías", "tenés que", "te recomiendo", "lo mejor es" ni imperativos como "comprá" o "vendé".
 - No prometas rendimientos.
 - Conservá los emojis iniciales, el bloque que empieza con 📘 si existe y la línea final "Info educativa, no es asesoramiento."
 - Si el mensaje trae una línea "Tus opciones:", nombrá esas mismas opciones y ninguna otra: son los botones que va a ver.
@@ -258,7 +323,7 @@ CHAT_SYSTEM = """Sos Proa, un asistente de inversiones de IOL que conversa por c
 Reglas, sin excepción:
 - Español rioplatense, cálido y directo. Máximo 8 líneas, texto plano, sin markdown.
 - Usá solo los números y activos que aparecen en el CONTEXTO. Si te falta un dato, decilo: no lo inventes.
-- Explicá y mostrá opciones con sus pros y contras. No digas "comprá" ni "vendé" un activo puntual.
+- Explicá y mostrá opciones con sus pros y contras. No recomiendes: no uses "te conviene", "deberías", "tenés que", "te recomiendo", "lo mejor es" ni imperativos como "comprá" o "vendé".
 - No prometas rendimientos.
 - Adaptá el nivel al perfil: con conocimiento bajo, sin jerga y con una comparación cotidiana.
 - Terminá con: "Info educativa, no es asesoramiento."

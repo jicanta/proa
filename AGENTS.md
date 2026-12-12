@@ -378,6 +378,9 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 
 | 15:00 | Plata parada compara con los fondos de dinero de Mercado Pago, Ualá, Balanz y Cocos (TNA del último día, datos de CAFCI) | La competencia real del saldo quieto son las cuentas que rinden solas. Se apaga con `PROA_BENCHMARKS=off` |
 
+| 15:40 | Calendario construido: aguinaldo, trimestre, elecciones, resultados (Nasdaq) y cobros (MCP de IOL) | Fechas reales que dan un motivo para escribir; el aguinaldo del 18/12 cae en la semana de la demo |
+| 15:40 | Frases de recomendación prohibidas y validadas en código; "no hacer nada" siempre figura como opción | Proa informa y muestra opciones; no dice qué conviene |
+
 ## 13. Estado actual (14:50)
 
 **Construido y verificado contra el simulador**
@@ -412,6 +415,6 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 - La autorización del MCP de IOL vive **solo en el deploy** (IOL rota el refresh token en cada renovación). Para usar el MCP en local hace falta otro login con `scripts/mcp_login.py`.
 - [ ] Probar a mano los flujos en Telegram contra el deploy.
 - [ ] Video de respaldo y ensayo del pitch.
-- [ ] No construido (roadmap): avisos por inactividad y calendario, concentración, dólares por origen, WhatsApp.
+- [ ] No construido (roadmap): avisos por inactividad (bache), concentración, dólares por origen, WhatsApp.
 
 **Cómo correr**: ver `README.md`. En local: `PROA_TRADING=simulador uv run uvicorn app.web:app --port 8000 --reload`.

@@ -128,6 +128,15 @@ class RateQuote(BaseModel):
     currency: Currency = Currency.ARS
 
 
+class CalendarItem(BaseModel):
+    """Una fecha que importa para la cartera (resultados de una empresa, un cobro) o para todos (aguinaldo)."""
+
+    day: date
+    kind: str  # "aguinaldo", "trimestre", "elecciones", "resultados", "cobro"
+    symbol: str | None = None
+    detail: str | None = None  # "segunda", "fecha estimada", "pago", "ex-dividendo", "generales"...
+
+
 class Snapshot(BaseModel):
     as_of: date
     usd_ars: float  # tipo de cambio para valuar todo en pesos
@@ -137,6 +146,7 @@ class Snapshot(BaseModel):
     price_history: dict[str, list[Bar]] = Field(default_factory=dict)
     rates: list[RateQuote] = Field(default_factory=list)
     benchmarks: list[RateQuote] = Field(default_factory=list)  # tasas de referencia fuera de IOL
+    calendar: list[CalendarItem] = Field(default_factory=list)  # fechas de la cartera (resultados, cobros)
     synthetic: bool = False  # True si los datos no vienen de una cuenta real
 
     # --- helpers de lectura ---------------------------------------------------

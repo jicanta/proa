@@ -66,3 +66,13 @@ def test_plata_parada_compara_con_otras_cuentas():
     text = render(idle_cash.check(s, Profile())[0], Profile(), seen=[])
     assert "Mercado Pago 19,5% · Cocos 18,5%" in text and "rinde 0%" in text
     assert "Es más que cualquiera de esas cuentas." in text  # la caución de la fixture paga 30%
+
+
+def test_validacion_rechaza_lenguaje_de_recomendacion():
+    original = render(evento(), Profile(), seen=[])
+    for frase in ("Te conviene ponerla a rendir.", "Deberías invertirla.", "Lo mejor es una caución.", "Te recomiendo la caución."):
+        assert "recomendación" in validate(original, original.replace("Info educativa", frase + " Info educativa"), set())
+
+
+def test_no_hacer_nada_siempre_es_una_opcion():
+    assert "· no hacer nada." in render(evento(), Profile(), seen=[])

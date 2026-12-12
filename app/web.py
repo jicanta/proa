@@ -22,7 +22,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 
-from app import actions, fmt, iol_mcp, personas  # noqa: E402
+from app import actions, calendar_events, fmt, iol_mcp, personas  # noqa: E402
 from app.bot import Bot  # noqa: E402
 from app.channels.telegram import Telegram, TelegramError  # noqa: E402
 from app.iol_rest import IOLError, IOLRest  # noqa: E402
@@ -137,6 +137,15 @@ def panel() -> str:
         persona_button(pid, per.name) for pid, per in personas.PERSONAS.items())
     blurb = personas.PERSONAS[st.persona].blurb if st.persona else "Saldo, posiciones y movimientos reales de la cuenta del equipo."
     options = "".join(f'<option value="{e.bottom.isoformat()}">{fmt.day(e.bottom)} · bajó {fmt.pct(abs(e.drop))}</option>' for e in drops)
+    try:
+        dates = b.upcoming()[:10]
+    except IOLError:
+        dates = []
+    names = {"aguinaldo": "aguinaldo", "trimestre": "cierre de trimestre", "elecciones": "elecciones",
+             "resultados": "resultados de", "cobro": "cobro de"}
+    date_options = "".join(
+        f'<option value="{html.escape(calendar_events.item_key(i))}">{fmt.day(i.day)} · {names.get(i.kind, i.kind)}'
+        f'{" " + html.escape(i.symbol) if i.symbol else ""}</option>' for i in dates)
     log_rows = "".join(
         f"<tr><td>{html.escape(str(entry.get('at', ''))[11:])}</td><td><b>{html.escape(str(entry.get('what', '')))}</b></td>"
         f"<td>{html.escape(', '.join(f'{k}={v}' for k, v in entry.items() if k not in ('at', 'what', 'facts'))[:160])}</td></tr>"
@@ -155,8 +164,9 @@ def panel() -> str:
 <form method="post" action="/scenario"><input type="hidden" name="name" value="plata_parada"><button class="go">⏩ Pasan 5 días con la plata quieta</button></form>
 <form method="post" action="/scenario"><input type="hidden" name="name" value="caida"><select name="day">{options}</select><button class="go">⏩ Caída real de {personas.SYMBOL}</button></form>
 <form method="post" action="/scenario"><input type="hidden" name="name" value="suba"><button class="go">⏩ Suba fuerte</button></form>
+<form method="post" action="/scenario"><input type="hidden" name="name" value="calendario"><select name="item">{date_options}</select><button class="go">⏩ Fecha de calendario</button></form>
 <form method="post" action="/tick"><button>Revisar la cuenta ahora</button></form>
-<p class="mute">Las caídas son reales: salen del historial de precios de IOL.</p></div>
+<p class="mute">Las caídas son reales: salen del historial de precios de IOL. Las fechas son las del calendario real: aguinaldo, trimestre, elecciones, resultados (Nasdaq) y cobros (MCP de IOL).</p></div>
 <div class="card"><h2>Perfil · {html.escape(p.archetype)}</h2>
 {_bar("riesgo", p.riesgo)}{_bar("temperamento", p.temperamento)}{_bar("conocimiento", p.conocimiento / 3 * 100)}{_bar("liquidez", p.liquidez)}{_bar("rotación", p.rotacion)}
 <p class="mute">Todo de 0 a 100. Temperamento: 0 = nervioso, 100 = aguanta todo. Cambia con cada respuesta.</p></div>
@@ -186,9 +196,10 @@ def set_persona(persona: Annotated[str, Form()]) -> RedirectResponse:
 
 
 @app.post("/scenario", dependencies=[Depends(guard)])
-def scenario(name: Annotated[str, Form()], day: Annotated[str | None, Form()] = None) -> RedirectResponse:
+def scenario(name: Annotated[str, Form()], day: Annotated[str | None, Form()] = None,
+             item: Annotated[str | None, Form()] = None) -> RedirectResponse:
     try:
-        return _back(the_bot().run_scenario(name, date.fromisoformat(day) if day else None))
+        return _back(the_bot().run_scenario(name, date.fromisoformat(day) if day else None, item))
     except IOLError as e:
         return _back(f"IOL no responde: {e}")
 

@@ -21,7 +21,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-from app import actions, benchmarks, fmt, iol_mcp, personas
+from app import actions, benchmarks, calendar_events, fmt, iol_mcp, personas
 from app.channels.telegram import Buttons, Telegram, TelegramError
 from app.engine import detect
 from app.events import Action, Event, Urgency
@@ -31,7 +31,7 @@ from app.profile import Onboarding, Profile, build_profile
 from app.snapshot import Currency, Snapshot
 from app.state import State, load
 from app.universe import BY_SYMBOL, allowed_symbols
-from app.watchers import drawdown, idle_cash, rally
+from app.watchers import calendar, drawdown, idle_cash, rally
 from app.writer import chat, polish, render, render_profile
 
 log = logging.getLogger("proa.bot")
@@ -88,6 +88,7 @@ class Bot:
         if fresh or self._snap is None or time.time() - self._snap[0] > SNAPSHOT_TTL:
             snap = fetch_snapshot(self.iol, extra_symbols=(personas.SYMBOL,))
             snap.benchmarks = benchmarks.fetch()
+            snap.calendar = calendar_events.portfolio_items(snap.positions)
             self._snap = (time.time(), snap)
         return self._snap[1]
 
@@ -145,7 +146,9 @@ class Bot:
             sent = 0
             for event in detect(snap, self.state):
                 self.send_event(event, snap)
-                self.state.snoozed[event.key] = (snap.as_of + timedelta(days=1)).isoformat()
+                # Un aviso de calendario se manda una sola vez por fecha; el resto, una vez por día.
+                until = date.fromisoformat(event.facts["fecha"]) if event.kind == "calendario" else snap.as_of
+                self.state.snoozed[event.key] = (until + timedelta(days=1)).isoformat()
                 sent += 1
             sent += self._check_floors(snap)
             self.state.save()
@@ -167,7 +170,12 @@ class Bot:
                 sent += 1
         return sent
 
-    def run_scenario(self, name: str, day: date | None = None) -> str:
+    def upcoming(self) -> list:
+        """Próximas fechas de calendario para esta cuenta (fijas + de la cartera)."""
+        snap = self.view()
+        return calendar_events.upcoming(snap.as_of, snap.calendar)
+
+    def run_scenario(self, name: str, day: date | None = None, item: str | None = None) -> str:
         """Escenarios del panel de operador. Devuelve un texto de estado para el panel."""
         with self.lock:
             st = self.state
@@ -190,6 +198,17 @@ class Bot:
                 snap = self.view()
                 events = rally.check(snap, st.profile, st.reserved_ars)
                 label = "suba fuerte"
+            elif name == "calendario":
+                chosen = next((i for i in self.upcoming() if calendar_events.item_key(i) == item), None)
+                if chosen is None:
+                    return "Esa fecha ya no está en el calendario."
+                today = self.view().as_of
+                lead = calendar_events.LEAD_DAYS.get(chosen.kind, 0)
+                skip = max(0, (chosen.day - today).days - lead)  # viaja al primer día en que el aviso vale
+                snap = self.view(skip_days=skip)
+                event = calendar.build(chosen, snap, st.profile, st.reserved_ars)
+                events = [event] if event else []
+                label = f"{chosen.kind} del {fmt.day(chosen.day)}" + (f" (avanzando {skip} días)" if skip else "")
             else:
                 return f"Escenario desconocido: {name}"
             if st.persona:  # con una persona demo, el escenario habla de su activo
@@ -197,7 +216,7 @@ class Bot:
             if not events:
                 st.audit("sin_aviso", escenario=name, perfil=st.profile.archetype)
                 st.save()
-                if name != "plata_parada" and not snap.positions:
+                if name in ("caida", "suba") and not snap.positions:
                     return ("La cuenta real del simulador no tiene posiciones, así que no hay caída ni suba que avisar. "
                             "Elegí a Sofi o a Tomi para este escenario.")
                 return f"Escenario {label}: para este perfil ({st.profile.archetype}) Proa decide no mandar aviso."
@@ -293,6 +312,8 @@ class Bot:
             "tasas": [{"opcion": r.label, "tna": r.tna} for r in snap.rates],
             "tasas_de_referencia_fuera_de_iol": [{"entidad": r.label, "tna": r.tna} for r in snap.benchmarks],
             "inflacion_mensual": 0.022,
+            "proximas_fechas": [{"fecha": i.day.isoformat(), "que": i.kind, "activo": i.symbol, "detalle": i.detail}
+                                for i in calendar_events.upcoming(snap.as_of, snap.calendar, days=90)],
         }
         last = event or (list(self.state.events.values())[-1] if self.state.events else None)
         if last:

@@ -1,6 +1,10 @@
 """Flujos del bot de punta a punta, con Telegram e IOL simulados en memoria."""
 
+from datetime import date, timedelta
+
 import pytest
+
+from app.snapshot import CalendarItem
 
 from app import personas
 from app.bot import Bot
@@ -76,6 +80,8 @@ def bot(tmp_path, monkeypatch):
     monkeypatch.setattr("app.iol_mcp.access_token", lambda: None)
     monkeypatch.setattr("app.iol_mcp.authorized", lambda: False)
     monkeypatch.setattr("app.benchmarks.fetch", lambda: [])
+    monkeypatch.setattr("app.calendar_events.portfolio_items", lambda positions: [
+        CalendarItem(day=date.today() + timedelta(days=40), kind="resultados", symbol="GOOGL", detail="fecha estimada")])
     b = Bot(FakeTelegram(), FakeIOL())
     b.handle({"message": {"text": "/start", "chat": {"id": 7}}})
     return b
@@ -241,3 +247,17 @@ def test_los_bonos_se_valuan_cada_100_nominales():
         "cost_basis": {"average_entry_price": 84892.14}, "market_value": {"current_price": 84778.04}})
     assert round(bono.cost, 2) == 87438.90  # lo que se pagó de verdad en el simulador
     assert round(bono.value) == 87321
+
+
+def test_calendario_viaja_a_la_fecha_y_manda_el_aviso(bot):
+    from app import calendar_events
+    onboard(bot)
+    items = {i.kind: calendar_events.item_key(i) for i in reversed(bot.upcoming())}  # el más próximo de cada tipo
+    assert bot.run_scenario("calendario", item=items["aguinaldo"]).startswith("Enviado")
+    assert "aguinaldo" in bot.tg.last[0] and any(d.endswith(":hacer") for d in bot.tg.last[1])
+    status = bot.run_scenario("calendario", item=items["resultados"])
+    assert status.startswith("Enviado") and "avanzando 35 días" in status
+    assert "GOOGL presenta sus resultados" in bot.tg.last[0]
+    tap(bot, next(d for d in bot.tg.last[1] if d.endswith(":proteger")))
+    assert "piso" in bot.tg.last[0]
+    assert bot.run_scenario("calendario", item="no-existe") == "Esa fecha ya no está en el calendario."

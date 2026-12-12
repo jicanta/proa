@@ -20,6 +20,7 @@ Corre en Railway, contra la cuenta del equipo en el simulador de IOL.
 |---|---|---|
 | 💸 **Plata parada** | Saldo sin invertir mayor a `max(2% de la cuenta, $15.000)` durante 3 días hábiles | Compara contra la inflación y contra lo que pagan hoy los fondos de dinero de Mercado Pago, Ualá, Balanz y Cocos · simular una caución con costos reales · colocarla · "Ahora no" con motivo |
 | 📉 **Antipánico** | Una posición cae fuerte en 1 a 5 días. El umbral depende de tu temperamento (−5% si sos nervioso, −15% si aguantás) y de la volatilidad del activo | Mantener · proteger con un stop loss real · comprar más · vender una parte |
+| 📅 **Calendario** | En los días previos a una fecha que importa: aguinaldo (30/6 y 18/12), cierre de trimestre, elecciones, resultados de una empresa que tenés (fecha estimada de Nasdaq) o un cobro de dividendos o bonos (MCP de IOL) | Según la fecha: simular y colocar una caución · proteger con un stop loss · no hacer nada |
 | 🚀 **Anti-euforia** | Una posición gana 15% o más desde tu compra | Asegurar la ganancia · rotar una parte a 2 o 3 destinos elegidos para tu cartera · pasar a efectivo |
 
 Además:
@@ -42,7 +43,7 @@ API de IOL ──▶ Snapshot ──▶ Watchers ──▶ Motor ──▶ Redac
 Tres decisiones de diseño:
 
 1. **El código detecta y calcula; Claude redacta.** Los watchers son reglas determinísticas con tests. Claude no decide cuándo escribirte ni calcula ningún número.
-2. **Cada texto de Claude se valida antes de enviarse.** Si aparece un número que no está en los datos, un activo fuera del universo curado, o falta el aviso legal, el mensaje se descarta y se envía la plantilla (`app/writer.py`, función `validate`).
+2. **Cada texto de Claude se valida antes de enviarse.** Si aparece un número que no está en los datos, un activo fuera del universo curado, lenguaje de recomendación ("te conviene", "deberías", "lo mejor es") o falta el aviso legal, el mensaje se descarta y se envía la plantilla (`app/writer.py`, función `validate`).
 3. **Nada se ejecuta sin confirmación.** Toda operación pasa por estimar costos → mostrar el resumen → "✅ Confirmar".
 
 ### Cómo usa IOL
@@ -96,7 +97,7 @@ Otros comandos del bot: `/perfil` y `/revisar` (revisa la cuenta en el momento).
 ### Tests
 
 ```bash
-uv run pytest                                                         # 42 tests, sin red: watchers, perfil, redactor y flujos del bot
+uv run pytest                                                         # 52 tests, sin red: watchers, perfil, redactor y flujos del bot
 PROA_TRADING=simulador uv run python scripts/e2e_live.py --sin-operar  # punta a punta contra IOL, Claude y el MCP reales
 PROA_TRADING=simulador uv run python scripts/e2e_live.py               # ídem, y además ejecuta en el simulador
 ```
@@ -130,7 +131,8 @@ app/
   snapshot.py      contrato: la foto de la cuenta que consumen todos
   iol_rest.py      cliente de la API de IOL · iol_client.py: respuestas de IOL → Snapshot
   iol_mcp.py       cliente del servidor MCP de IOL (OAuth, tools, renovación de token)
-  watchers/        idle_cash.py · drawdown.py · rally.py
+  watchers/        idle_cash.py · drawdown.py · rally.py · calendar.py
+  calendar_events.py  fechas: aguinaldo, trimestre, elecciones, resultados (Nasdaq) y cobros (MCP de IOL)
   market.py        caídas, recuperaciones y volatilidad sobre el historial
   profile.py       dimensiones, arquetipos y "ya te conozco"
   universe.py      universo curado de activos y destinos de rotación
@@ -141,7 +143,7 @@ app/
   bot.py           flujos de Telegram · channels/telegram.py
   personas.py      personas demo sobre precios reales
   web.py           panel de operador, vista de impacto y arranque
-tests/             42 tests
+tests/             52 tests
 scripts/           prueba de punta a punta (e2e_live.py), pruebas de conexión con IOL y preparación de la cuenta
 docs/              investigación, bases del evento y pitch
 AGENTS.md          especificación completa y registro de decisiones
@@ -149,7 +151,7 @@ AGENTS.md          especificación completa y registro de decisiones
 
 ## Lo que sigue (roadmap)
 
-Concentración por activo, sector y moneda · dólares según su origen y colchón de ahorro · motor de baches con momentos de calendario (aguinaldo, reportes de empresas, cierres de trimestre) · noticias con fuente · recompra con plan definido por el usuario · fondos comunes como destino de la plata parada (vía MCP) · WhatsApp.
+Concentración por activo, sector y moneda · dólares según su origen y colchón de ahorro · medición del bache de inactividad contra el ritmo propio del usuario · noticias con fuente · recompra con plan definido por el usuario · fondos comunes como destino de la plata parada (vía MCP) · WhatsApp.
 
 ---
 
