@@ -45,7 +45,7 @@
 
 **Cierre de la demo (10 s)**
 
-> "Mismo evento, dos mensajes distintos. Eso es conocer al usuario."
+> "La misma caída: a una no le escribimos y al otro sí. Eso es conocer al usuario."
 
 ### 2:35 · Cómo funciona (25 s) · slide 5
 
@@ -53,7 +53,7 @@
 >
 > "Si el texto trae un número o un activo que no estaba en los datos, se descarta. Ningún número inventado."
 >
-> "Y el agente nunca opera solo: siempre confirma una persona."
+> "Personalizamos cuándo y cómo te hablamos, no qué te ofrecemos: las opciones son las mismas para todos. Proa informa, no recomienda, y nunca opera solo: siempre confirma una persona."
 
 ### 3:00 · Por qué IOL lo quiere (20 s) · slide 6
 
@@ -93,7 +93,7 @@ Lo que nunca se saca: el gancho, la parte 1 de la demo y el cierre.
 |---|---|
 | "Al que ya está dormido, ¿cómo le llegan?" | A los nuevos se los vincula al abrir la cuenta. A los ya dormidos, IOL abre la conversación con una plantilla de WhatsApp. Eso es próximo paso |
 | "¿No es spam?" | Hay un límite diario según el perfil, el "Ahora no" pide el motivo y silencia, y al que no necesita nada no se le escribe: lo vieron con Sofi |
-| "¿Esto no es asesoramiento?" | Muestra opciones con costos, no recomienda. Los activos salen de una lista curada y siempre confirma el usuario. Las condiciones exactas se validan con IOL |
+| "¿Esto no es asesoramiento?" | La CNV define asesoramiento como una recomendación personalizada. Por eso las opciones y las listas son iguales para todos, el código bloquea frases como "te conviene" y siempre confirma el usuario. No es un dictamen legal: lo tiene que revisar cumplimiento de IOL (`docs/research/cumplimiento.md`) |
 | "Los push de brokers aumentan las operaciones riesgosas" | Es cierto (FCA 2024). Por eso cada aviso nace de un hecho de la cuenta y el umbral depende del perfil |
 | "¿Cómo definen inactivo?" | Contra el ritmo de cada usuario, no un plazo fijo. La regla está definida y respaldada (Holtrop y Wieringa 2023); todavía no está implementada |
 | "¿Por qué reglas y no un modelo?" | Es auditable y se explica en una línea. Reglas simples igualaron a modelos complejos para detectar inactividad (Artinger et al. 2018) |
@@ -103,13 +103,14 @@ Lo que nunca se saca: el gancho, la parte 1 de la demo y el cierre.
 
 - "El 95% de las cuentas está dormida": la cifra es nuestra y no operar no es estar dormida.
 - "Proa nunca empuja a operar": el objetivo incluye más operaciones.
+- "A cada uno le ofrece opciones distintas": ya no es así; cambia cuándo y cómo se le escribe.
 - Cifras de impacto propias: no hay datos de usuarios reales.
 - Que el bache por ritmo propio, las noticias o WhatsApp ya funcionan: son próximos pasos.
 
 ## Confirmar antes de salir
 
 - [ ] Duración exacta del pitch y si hay preguntas.
-- [ ] Si está deployado, tener la URL a mano y decirla (es el 20% de la nota).
-- [ ] Si el MCP está autorizado en el deploy: solo entonces decir que `Explicame más` consulta las tools de IOL en vivo.
-- [ ] Si el aviso de aguinaldo llegó a tiempo. Si no, cambiar "Se viene el aguinaldo" por "No va a abrir la app".
+- [ ] Está deployado (URL en el `README.md`): tenerla a mano y decirla, es el 20% de la nota.
+- [ ] Mirar `/health` del deploy: si informa el MCP autorizado, decir que `Explicame más` consulta las tools de IOL en vivo; si no, no decirlo.
+- [ ] El aviso de aguinaldo ya está en `main`: ensayarlo en el celular real. Si falla, cambiar "Se viene el aguinaldo" por "No va a abrir la app".
 - [ ] Quién habla en cada bloque y quién maneja el panel.

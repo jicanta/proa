@@ -26,7 +26,7 @@
 Le escribe por WhatsApp o Telegram, que ya mira todos los días. Un push también llega afuera de la app, pero es genérico y obliga a abrirla.
 
 **2. Personal: lo conoce por lo que hace.**
-El perfil sale del historial de operaciones, no de un formulario (el comportamiento pesa 70%). El mismo evento genera mensajes y opciones distintos para cada persona. El perfil es visible y el usuario puede corregirlo.
+El perfil sale del historial de operaciones, no de un formulario (el comportamiento pesa 70%). Según el usuario cambia si se le escribe, cuándo, con qué tono y a qué nivel. Las opciones y los activos nombrados son los mismos para todos, para no cruzar a asesoramiento. El perfil es visible y el usuario puede corregirlo.
 
 **3. Accionable y confiable: se resuelve en el chat, con números reales.**
 - Explicar, simular con costos reales y confirmar sin abrir la app.
@@ -39,9 +39,10 @@ Regla general: Proa escribe solo cuando un hecho de la cuenta cruza un umbral, y
 
 | Aviso | Qué lo dispara | Qué cambia según el usuario |
 |---|---|---|
-| **Plata parada** | Saldo en pesos de al menos max(2% de la cuenta, $15.000), quieto 3 días hábiles. Aviso suave: desde $1.000, quieto 7 días | El umbral escala con el tamaño de su cuenta. El orden de las opciones sigue su preferencia de liquidez. No cuenta el efectivo que reservó a propósito |
-| **Caída (antipánico)** | Una posición suya cae en hasta 5 días más que su umbral | Umbral entre −5% (nervioso) y −15% (holder), escalado por la volatilidad del activo. Las opciones también cambian: al holder "mantener" y "comprar más"; al nervioso "proteger" y "vender una parte" |
-| **Suba (anti-euforia)** | Una posición suya gana 15% o más desde su precio de compra y no perdió peso en la cartera | Los destinos de rotación se eligen según su perfil y lo que le falta en la cartera |
+| **Plata parada** | Saldo en pesos de al menos max(2% de la cuenta, $15.000), quieto 3 días hábiles. Aviso suave: desde $1.000, quieto 7 días | El umbral escala con el tamaño de su cuenta. No cuenta el efectivo que reservó a propósito |
+| **Caída (antipánico)** | Una posición suya cae en hasta 5 días más que su umbral | Umbral entre −5% (nervioso) y −15% (holder), escalado por la volatilidad del activo. También cambian el tono y qué parte de su historia se le muestra. Las opciones son las mismas para todos |
+| **Suba (anti-euforia)** | Una posición suya gana 15% o más desde su precio de compra y no perdió peso en la cartera | Nada: la lista de categorías para rotar es general e igual para todos, con activos solo de ejemplo |
+| **Calendario** | Aguinaldo (desde 7 días antes), cierre de trimestre, elecciones, resultados y cobros de activos que tiene | Usa el saldo y las posiciones de su cuenta; resultados y cobros solo si tiene ese activo |
 
 **Cuánto y en qué orden**
 - Límite diario según el perfil: 2 avisos para el cauto, 3 de base, 5 para el que opera seguido.
@@ -55,7 +56,7 @@ Regla general: Proa escribe solo cuando un hecho de la cuenta cruza un umbral, y
 | Movimiento de precios del mercado | Solo si afecta a un activo que el usuario tiene: dispara caída o suba | Día extremo (MERVAL o S&P 500 −5%): sin límite diario |
 | Inflación y tasas | La inflación mensual calcula cuánto pierde la plata parada; la tasa de caución del día, cuánto ganaría | Fondos money market como alternativa |
 | Noticias (por qué cayó) | No implementado | Búsqueda web con link a la fuente obligatorio |
-| Calendario: aguinaldo, bonus, balances, cobros de bonos y dividendos | No implementado | Avisar cuando entra plata nueva o reporta una empresa que tiene |
+| Calendario: aguinaldo, cierre de trimestre, elecciones, resultados y cobros | Implementado. El aguinaldo está verificado contra el simulador; el resto tiene tests | Bonus (se le pregunta la fecha al usuario) |
 
 Criterio común: un evento externo solo genera aviso si toca la cartera de ese usuario. Proa no manda noticias de mercado generales.
 
@@ -97,7 +98,7 @@ Una cifra por slide. Detalle y URLs en [papers-y-evidencia.md](../research/paper
 | Riesgo | Mitigación | Estado |
 |---|---|---|
 | **Saturación**: el usuario lo siente spam y silencia el canal | Límite diario según perfil, "Ahora no" con motivo, retroceso si ignora | Implementado en parte |
-| **Regulatorio**: que se lea como asesoramiento (CNV), sobre todo al nombrar activos | Opciones y no recomendaciones, universo curado de activos, disclaimer, confirmación humana | A validar con IOL |
+| **Regulatorio**: que se lea como asesoramiento (CNV), sobre todo al nombrar activos | Mismas opciones y listas para todos, bloqueo en código de frases de recomendación, aviso legal con aceptación al empezar, confirmación humana. Detalle en `docs/research/cumplimiento.md` | Implementado; no es un dictamen, lo revisa cumplimiento de IOL |
 | **Conducta**: empujar más operaciones puede perjudicar al usuario (FCA 2024: los push de brokers subieron 8% las operaciones riesgosas) | Cada operación nace de un hecho de su cuenta, con costos a la vista y umbral según perfil | Diseño; falta medirlo |
 | **Alcance**: al usuario ya dormido que nunca vinculó el chat no se le llega | Vinculación al abrir la cuenta; para los dormidos, plantilla de WhatsApp enviada por IOL | Roadmap; depende de IOL y Meta |
 | **Privacidad**: datos de la cuenta pasan por el LLM y por el canal de mensajería | Enviar el mínimo necesario; despliegue y acuerdos de datos a cargo de IOL | A definir con IOL |
@@ -106,5 +107,5 @@ Una cifra por slide. Detalle y URLs en [papers-y-evidencia.md](../research/paper
 
 ## Estado real
 
-- **Funciona hoy**: plata parada, antipánico, anti-euforia, perfil por historial, redactor validado, operaciones ejecutadas en el simulador, bot de Telegram, panel de operador y vista de impacto.
-- **Próximos pasos**: medir el bache según el ritmo de cada usuario (regla definida en `AGENTS.md` §2.8, con respaldo en `docs/research/papers-y-evidencia.md` §7), mensaje "mientras no mirabas", momentos de calendario (aguinaldo, bonus), WhatsApp.
+- **Funciona hoy**: plata parada, antipánico, anti-euforia, avisos de calendario (aguinaldo incluido), perfil por historial, redactor validado, operaciones ejecutadas en el simulador, bot de Telegram, panel de operador y vista de impacto. Está deployado.
+- **Próximos pasos**: medir el bache según el ritmo de cada usuario (regla definida en `AGENTS.md` §2.8, con respaldo en `docs/research/papers-y-evidencia.md` §7), mensaje "mientras no mirabas", noticias con fuente, WhatsApp.
