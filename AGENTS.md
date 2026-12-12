@@ -119,9 +119,31 @@ Caso del mentor: *"Google sube 15%: hoy no hay una forma inteligente de sugerirl
 - **Universo curado en código** (unos 20-30 instrumentos por categoría): ETFs/CEDEARs amplios (SPY, QQQ, FANG+), Argentina (MERVAL vía ARGT o FCI indexado), bonos soberanos líquidos, LECAPs, FCIs money market. **El LLM solo puede mencionar activos de esa lista** (se valida en código antes de enviar).
 - **Cada aviso muestra 2-3 destinos** elegidos por perfil y huecos de la cartera, más un botón "Ver más opciones" (por el límite de 3 botones de WhatsApp).
 
-### 2.4 Personalización y segmentación de perfiles (pendiente)
+### 2.4 Personalización y perfiles (el corazón del producto)
 
-Entradas: onboarding, cartera actual e historial de decisiones ante notificaciones. ❓ Ronda propia del ping-pong.
+**Representación**: **dimensiones numéricas** calculadas en código (mueven los umbrales) + un **arquetipo** con nombre (lo que ve el usuario y se muestra en la demo).
+
+**Señales que alimentan el perfil**
+1. **Historial de operaciones en IOL** (`get_activities`): ventas en caídas, cuánto mantiene cada posición, frecuencia de operaciones, instrumentos que usa, plata parada.
+2. **Respuestas a notificaciones**: qué toca, el motivo de "Ahora no", si ignora y cuánto tarda en reaccionar.
+3. **Onboarding**: horizonte, tolerancia a perder 20%, conocimiento y si prefiere el efectivo parado o en un FCI money market.
+4. **Cartera actual**: composición, tamaño, cantidad de activos, monedas y tipos.
+
+**Arranque**: al vincular la cuenta, Proa **lee el historial de IOL** y arranca con el perfil ya calculado ("Ya te conozco: en la caída de marzo no vendiste 💎"). Es un momento fuerte de la demo.
+
+**Transparencia**: el perfil es **visible y editable** ("Proa te ve como: Holder de acero 💎 · riesgo moderado"). Si el usuario lo corrige, la corrección pesa en el cálculo.
+
+**Dimensiones (propuesta, a validar)**
+
+| Dimensión | Rango | Se calcula con | Mueve |
+|---|---|---|---|
+| `riesgo` | 0-100 | Onboarding (tolerancia, horizonte) + % de renta variable en la cartera | Umbral de concentración; tipos de destino ofrecidos |
+| `temperamento` | 0 (nervioso) a 100 (holder) | Ventas en caídas, tiempo que mantiene posiciones, reacción a avisos de caída | Umbral de recompra y de antipánico |
+| `conocimiento` | 0-3 | Onboarding + instrumentos usados + conceptos vistos | Nivel de las explicaciones |
+| `liquidez` | 0-100 | Onboarding (efectivo) + motivos de "Ahora no" en plata parada | Umbral y re-avisos de plata parada |
+| `rotacion` | 0-100 | Frecuencia de operaciones + cuántos "Hacerlo" vs "No hacer nada" | Frecuencia de avisos de anti-euforia y rotación |
+
+**Arquetipos (propuesta, a validar)**: 🐢 Ahorrista cauto · 💎 Holder de acero · ⚡ Trader inquieto · 🧭 Explorador · 🎯 Estratega
 
 ### Formato de cada mensaje proactivo
 1. **Qué pasó**, con números concretos de la cuenta
@@ -232,7 +254,8 @@ Se van completando y moviendo a las secciones de arriba.
 - [ ] 🗣️ Preguntar al mentor: ¿IOL acepta que el agente nombre activos puntuales? ¿Con qué condiciones?
 - [ ] Watcher antipánico
 - [ ] Reglas globales de notificación (límite por día, horarios, prioridad entre watchers)
-- [ ] Personalización y segmentación de perfiles (§2.4)
+- [x] Personalización: estructura, señales, arranque y transparencia (§2.4)
+- [ ] Personalización: validar dimensiones, arquetipos, pesos y velocidad de actualización
 - [ ] Roles del equipo (propuesta en §11)
 - [ ] Criterios de evaluación, hora de entrega y duración del pitch (**preguntar en el kickoff**)
 - [ ] Verificar cómo devuelve el MCP el link de confirmación en modo "Confirmar operaciones" y si funciona con el mercado cerrado
@@ -275,3 +298,4 @@ Se van completando y moviendo a las secciones de arriba.
 | 12:45 | **Se elimina la regla de no avisar oportunidades.** Proa avisa riesgos y oportunidades, calibrados por perfil e historial | Decisión del equipo: más proactivo y accionable |
 | 12:45 | Universo curado de activos en código, 2-3 destinos por aviso | Auditable; el LLM no puede inventar activos |
 | 12:45 | Umbral de recompra según el temperamento del usuario | Nervioso → avisa antes; holder → más tolerancia |
+| 12:55 | Perfil = dimensiones + arquetipo; arranca leyendo el historial de IOL; visible y editable | Personalización real desde el día 1, transparente y auditable |
