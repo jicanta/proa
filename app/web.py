@@ -11,7 +11,7 @@ import os
 import secrets
 import threading
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Annotated
 
 from dotenv import load_dotenv
@@ -32,6 +32,7 @@ log = logging.getLogger("proa.web")
 bot: Bot | None = None
 flash = ""  # último resultado, para mostrarlo en el panel
 checks: dict[str, object] = {}  # autochequeo al arrancar; se informa en /health (sin secretos)
+STARTED = datetime.now(timezone.utc).isoformat(timespec="seconds")  # cuándo arrancó este proceso
 
 
 def self_check(b: Bot) -> None:
@@ -227,4 +228,10 @@ def reset() -> RedirectResponse:
 @app.get("/health")
 def health() -> dict[str, object]:
     """Estado del servicio, versión deployada (la carga scripts/redeploy.sh) y autochequeo del arranque."""
-    return {"status": "ok", "version": os.environ.get("PROA_VERSION", "desconocida"), "checks": checks}
+    estado: dict[str, object] = {}
+    if bot is not None:
+        st = bot.state
+        estado = {"chat_conectado": st.chat_id is not None, "onboarding_completo": len(st.answers) >= 4,
+                  "usuario": st.persona or "cuenta real", "entradas_en_registro": len(st.log)}
+    return {"status": "ok", "version": os.environ.get("PROA_VERSION", "desconocida"), "arranque": STARTED,
+            "checks": checks, "estado": estado}
