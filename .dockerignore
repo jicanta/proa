@@ -1,0 +1,12 @@
+.git
+.venv
+.env
+.env.*
+state.json
+fixtures/raw
+docs
+tests
+scripts
+__pycache__
+*.pyc
+.pytest_cache

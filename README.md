@@ -1,36 +1,141 @@
-# HackaIOL: hoy, sábado 12/12, de 11 a 19 h
+# ⛵ Proa: el agente de IOL que te habla primero
 
-> Hackathon de IA de **Computer Society ITBA + IOL Inversiones**. Equipos de 3. Hay que construir algo con IA sobre el **MCP de IOL**.
-> Bases completas: [hackathon/bases.md](docs/hackathon/bases.md)
+> HackaIOL 2026 (Computer Society ITBA + IOL Inversiones).
 
-## ⏰ ANTES DE SALIR (checklist de 10 minutos)
+Los asistentes de inversión son **reactivos**: esperan a que preguntes. Pero el que recién empieza no sabe qué preguntar, y el que ya invierte deja de mirar la cuenta cuando el mercado no le llama la atención. En Argentina hay 24,6 millones de cuentas comitentes y, en un mes promedio, opera menos de 1 de cada 20 (BYMA, mayo 2026).
 
-- [ ] **Cuenta IOL**: al menos 1 integrante con cuenta IOL activa, usuario y contraseña a mano, y 2FA en el celular.
-- [ ] **Probar el MCP ya mismo**: en claude.ai → Settings → Connectors → *Add custom connector* → `https://mcp.invertironline.com`, login con IOL, modo **Solo lectura**. Preguntar: "¿Cómo está mi cartera?". Si funciona, la integración está validada.
-- [ ] **Token del MCP para el backend** (si da el tiempo): `npx @modelcontextprotocol/inspector` → URL `https://mcp.invertironline.com` → "Quick OAuth Flow". Ver [tech/iol-mcp-y-api.md](docs/tech/iol-mcp-y-api.md).
-- [ ] **API key de Anthropic** (o la del LLM que usemos) con crédito cargado.
-- [ ] **Bot de Telegram**: hablarle a @BotFather → `/newbot` → guardar el token. (2 minutos, y es nuestro canal "proactivo").
-- [ ] Repo en GitHub creado y los 3 con acceso.
-- [ ] Laptops cargadas, cargadores, zapatilla eléctrica, celular con Telegram.
-- [ ] **Llegar puntual**: no aceptan a nadie que llegue tarde (lo dicen las bases).
+**Proa es proactivo.** Mira tu cuenta de IOL, detecta lo que importa y te escribe por Telegram con tus números, a tu nivel y con opciones que podés ejecutar con un toque. Su objetivo es **reducir los baches de inactividad**.
 
-## 🧭 Qué hay en este folder
+## Qué hace
 
-| Carpeta | Qué tiene |
+| Aviso | Cuándo dispara | Qué te ofrece |
+|---|---|---|
+| 💸 **Plata parada** | Saldo sin invertir mayor a `max(2% de la cuenta, $15.000)` durante 3 días hábiles | Simular una caución con costos reales · colocarla · "Ahora no" con motivo |
+| 📉 **Antipánico** | Una posición cae fuerte en 1 a 5 días. El umbral depende de tu temperamento (−5% si sos nervioso, −15% si aguantás) y de la volatilidad del activo | Mantener · vigilar un piso de precio · comprar más · vender una parte |
+| 🚀 **Anti-euforia** | Una posición gana 15% o más desde tu compra | Asegurar la ganancia · rotar una parte a 2 o 3 destinos elegidos para tu cartera · pasar a efectivo |
+
+Además:
+
+- **Perfil que se calcula solo.** Cinco dimensiones (riesgo, temperamento, conocimiento, liquidez, rotación) salen del onboarding y, sobre todo, de tu historial: lo que hacés pesa 70% y lo que decís, 30%. Se resumen en un arquetipo visible y corregible (💎 Holder de acero, ⚡ Trader inquieto, 🐢 Ahorrista cauto, 🎯 Estratega, 🧭 Explorador) y cambian con cada respuesta.
+- **El mismo evento, distinto mensaje.** Ante la misma caída, al holder Proa le ofrece mantener o comprar más; al nervioso, vigilar un piso o vender una parte.
+- **"Explicame más".** Un chat con Claude que conoce tu cuenta y responde a tu nivel.
+- **Glosario vivo.** Cada aviso enseña un concepto la primera vez y no lo repite.
+
+## Cómo está hecho
+
+```
+API de IOL ──▶ Snapshot ──▶ Watchers ──▶ Motor ──▶ Redactor ──▶ Telegram
+(simulador)   (contrato)   (código)    (prioridad)  (Claude)    (botones)
+                                                                    │
+              estimar ◀── elegir monto ◀── tocar un botón ◀─────────┘
+                 └──▶ confirmar ──▶ ejecutar en el simulador de IOL
+```
+
+Tres decisiones de diseño:
+
+1. **El código detecta y calcula; Claude redacta.** Los watchers son reglas determinísticas con tests. Claude no decide cuándo escribirte ni calcula ningún número.
+2. **Cada texto de Claude se valida antes de enviarse.** Si aparece un número que no está en los datos, un activo fuera del universo curado, o falta el aviso legal, el mensaje se descarta y se envía la plantilla (`app/writer.py`, función `validate`).
+3. **Nada se ejecuta sin confirmación.** Toda operación pasa por estimar costos → mostrar el resumen → "✅ Confirmar".
+
+### Endpoints de IOL que usa
+
+| Para qué | Endpoint |
 |---|---|
-| [hackathon/bases.md](docs/hackathon/bases.md) | Lo que sabemos del evento (sacado del sitio) + preguntas para los organizadores |
-| [hackathon/plan-del-dia.md](docs/hackathon/plan-del-dia.md) | Plan hora por hora, roles, code freeze |
-| [hackathon/consejos-para-ganar.md](docs/hackathon/consejos-para-ganar.md) | Consejos de hackathon investigados (con fuentes) |
-| [ideas/idea-principal.md](docs/ideas/idea-principal.md) | **El agente proactivo**: concepto, watchers, guardrails, demo |
-| [ideas/otras-ideas.md](docs/ideas/otras-ideas.md) | Alternativas y add-ons, con un scoring |
-| [tech/iol-mcp-y-api.md](docs/tech/iol-mcp-y-api.md) | MCP de IOL: 34 tools, OAuth, REST, WebSocket, snippets |
-| [tech/arquitectura.md](docs/tech/arquitectura.md) | Arquitectura del MVP y stack |
-| [research/papers-y-evidencia.md](docs/research/papers-y-evidencia.md) | Papers: educación financiera, sesgos, nudges, robo-advisors, LLMs |
-| [research/mercado-argentina.md](docs/research/mercado-argentina.md) | Datos de Argentina: inversores, competencia, regulación CNV |
-| [pitch/estructura-pitch.md](docs/pitch/estructura-pitch.md) | Guion del pitch + demo + plan B |
+| Saldos, posiciones, movimientos y órdenes | `GET /broker/accounts/AR/balances` · `/positions` · `/activities` · `/activities/operations` |
+| Precios e historial (3 años, para caídas reales y volatilidad) | `GET /broker/market-data/{símbolo}/quote` · `/bars` |
+| Tasa de caución del día | `GET /broker/market-data/repos/quotes` |
+| Dólar MEP implícito | `quote` de AL30 y AL30D |
+| Costos sin operar | `POST /broker/repos/estimate` · `POST /broker/orders/estimate` |
+| Ejecutar (con confirmación) | `POST /broker/repos` · `POST /broker/orders` |
 
-## 🎯 La idea en una línea
+## Probarlo
 
-**Un agente que te habla primero.** Mira tu cuenta de IOL todo el tiempo y te avisa por Telegram cuando pasa algo que importa: "tenés $200.000 parados que pierden contra la inflación", "mañana cobrás un dividendo", "esta acción cayó 8%, no entres en pánico, esto es lo que pasa". Lo explica en criollo y a tu nivel, te enseña un concepto por vez sobre **tu propia plata** y te deja actuar con un toque, siempre validando primero y con tu confirmación.
+Necesitás [uv](https://docs.astral.sh/uv/), una cuenta de IOL habilitada en el simulador, una API key de Anthropic y un bot de Telegram (se crea en 1 minuto con @BotFather → `/newbot`).
 
-Los apps de hoy son **reactivos**: el principiante no sabe qué preguntar, así que no pregunta nada. Nuestro agente es **proactivo**.
+```bash
+cp .env.example .env        # completá IOL_USERNAME, IOL_PASSWORD, ANTHROPIC_API_KEY y TELEGRAM_BOT_TOKEN
+uv sync
+uv run uvicorn app.web:app --port 8000
+```
+
+1. En Telegram, abrí tu bot y mandale `/start`. Respondé las 4 preguntas.
+2. Abrí el panel de operador en http://localhost:8000.
+3. En el panel:
+   - **"⏩ Pasan 5 días con la plata quieta"** → llega el aviso de plata parada. Probá *Simular* y *Hacerlo*.
+   - Elegí **Sofi 💎** o **Tomi ⚡** y tocá **"⏩ Caída real de GOOGL"** → cada uno recibe opciones distintas.
+   - Con **Sofi 💎**, tocá **"⏩ Suba fuerte"** → *Rotar una parte* vende GOOGL y compra el destino elegido.
+4. Escribile cualquier pregunta al bot ("¿qué es una caución?").
+
+Para que *Vender* y *Rotar* se ejecuten, la cuenta del simulador tiene que tener GOOGL: `uv run python scripts/setup_demo_account.py` lo compra una vez.
+
+Otros comandos del bot: `/perfil` y `/revisar` (revisa la cuenta en el momento).
+
+### Sobre los datos de la demo
+
+- **La cuenta, los saldos, los precios, las tasas, los costos y las operaciones son reales del simulador de IOL.**
+- La cuenta del simulador arranca vacía, sin historial. Para mostrar la personalización hay **dos personas demo** (Sofi y Tomi) con un historial de ejemplo de compras y ventas de GOOGL. Sus precios y las caídas son los reales del historial de IOL; lo único de ejemplo es qué hicieron ellos en cada caída.
+- "Pasan 5 días" y "Caída real" adelantan o retroceden la fecha que ve Proa. No se inventa ningún precio.
+
+### Tests
+
+```bash
+uv run pytest        # 35 tests: watchers, perfil, redactor y flujos completos del bot
+```
+
+## Deploy
+
+Hay un `Dockerfile` y un `railway.json`. Es un solo proceso: panel web, bot de Telegram (long polling) y loop proactivo.
+
+```bash
+railway login
+railway init                      # o `railway link` si el proyecto ya existe
+bash scripts/railway_vars.sh      # carga las variables y muestra la contraseña del panel
+railway up
+railway domain                    # URL pública del panel (usuario: proa)
+```
+
+Un mismo bot de Telegram solo puede tener **un proceso leyendo mensajes**: si está deployado, no lo corras también en local con el mismo token.
+
+## Variables de entorno
+
+| Variable | Para qué |
+|---|---|
+| `IOL_USERNAME`, `IOL_PASSWORD` | Cuenta de IOL (simulador) |
+| `ANTHROPIC_API_KEY` | Redactor y chat. Sin ella, Proa manda las plantillas |
+| `TELEGRAM_BOT_TOKEN` | Bot de Telegram |
+| `PROA_TRADING` | `simulador` habilita la ejecución de operaciones. Vacío: solo avisa y simula |
+| `PANEL_PASSWORD` | Si está, el panel pide usuario `proa` y esta contraseña |
+| `STATE_PATH` | Dónde se guarda el estado (por defecto `state.json`) |
+| `PROA_MODEL` | Modelo de Claude (por defecto `claude-opus-5-5`) |
+
+⚠️ Proa opera solo por la API, que durante la hackathon apunta al simulador. **La web de IOL opera con dinero real.**
+
+## Estructura
+
+```
+app/
+  snapshot.py      contrato: la foto de la cuenta que consumen todos
+  iol_rest.py      cliente de la API de IOL · iol_client.py: respuestas de IOL → Snapshot
+  watchers/        idle_cash.py · drawdown.py · rally.py
+  market.py        caídas, recuperaciones y volatilidad sobre el historial
+  profile.py       dimensiones, arquetipos y "ya te conozco"
+  universe.py      universo curado de activos y destinos de rotación
+  engine.py        prioridad (urgencia × impacto en $) y presupuesto de avisos
+  writer.py        plantillas, Claude y validación
+  actions.py       estimar y ejecutar en el simulador
+  bot.py           flujos de Telegram · channels/telegram.py
+  personas.py      personas demo sobre precios reales
+  web.py           panel de operador, vista de impacto y arranque
+tests/             35 tests
+scripts/           pruebas de conexión con IOL y preparación de la cuenta
+docs/              investigación, bases del evento y pitch
+AGENTS.md          especificación completa y registro de decisiones
+```
+
+## Lo que sigue (roadmap)
+
+Concentración por activo, sector y moneda · dólares según su origen y colchón de ahorro · motor de baches con momentos de calendario (aguinaldo, reportes de empresas, cierres de trimestre) · noticias con fuente · recompra con plan definido por el usuario · WhatsApp · chat con las tools del MCP de IOL.
+
+---
+
+Proa da información educativa y no constituye asesoramiento financiero.

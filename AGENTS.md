@@ -2,7 +2,7 @@
 
 > Fuente de verdad para cualquier agente de código (Claude Code, Codex, Cursor, etc.) y para el equipo.
 > `CLAUDE.md` importa este archivo. Si cambia una decisión, **se actualiza acá primero**.
-> Última actualización: 2026-12-12 13:05 (después de la apertura: simulador y criterios de evaluación).
+> Última actualización: 2026-12-12 14:15 (recorte construido; ver §13 para el estado real).
 
 ## 1. Contexto
 
@@ -245,28 +245,9 @@ Acceso a datos (detalle en [`docs/tech/arquitectura.md`](docs/tech/arquitectura.
 
 ## 7. Estructura del repo
 
-```
-AGENTS.md            # esta especificación
-CLAUDE.md            # importa AGENTS.md + notas para Claude Code
-README.md            # resumen + checklist del día
-.env.example         # variables de entorno (copiar a .env, que NO se commitea)
-docs/                # investigación previa: hackathon, ideas, tech, research, pitch
-app/                 # (a crear) código del agente
-  iol_client.py      #   conexión MCP/REST + guardado de fixtures
-  snapshot.py        #   modelos pydantic del snapshot (contrato entre integración y watchers)
-  watchers/          #   un archivo por watcher
-  engine.py          #   fetch → watchers → priorizar → redactar → enviar
-  writer.py          #   prompts del LLM
-  channels/          #   interfaz Channel + telegram.py + whatsapp.py
-  profile.py         #   onboarding, nivel, conceptos vistos
-  demo.py            #   escenarios sobre datos reales (caída, dividendo, etc.)
-  web.py             #   FastAPI: panel de operador, vista de impacto, webhook de WhatsApp
-  templates/         #   Jinja + HTMX
-fixtures/            # snapshots reales anonimizados (plan B offline)
-tests/               # tests de watchers contra fixtures
-```
+Ver la sección "Estructura" de `README.md`: es la versión actualizada.
 
-**Contrato clave**: el formato del snapshot (`app/snapshot.py`). Es lo primero que se escribe, para que integración y watchers trabajen en paralelo.
+**Contrato clave**: `app/snapshot.py`. Integración produce un `Snapshot`; watchers, perfil y demo solo leen eso.
 
 ## 8. Convenciones de trabajo
 
@@ -388,3 +369,35 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 | 15:30-16:30 | **Deploy** | Integración end-to-end con datos reales | Guion del pitch y slides |
 | 16:30-17:00 | Bugs de la demo | Bugs de la demo | **Grabar video de backup** |
 | 13:20 | Deploy en Railway; LLM con la API key personal; la cuenta del simulador está activa | Proceso persistente sin infra extra |
+| 14:05 | Acceso a datos por la **API REST** (password grant), no por el MCP | Funciona sin navegador y las bases aceptan "MCP o API" |
+| 14:05 | "Proteger con stop loss" → **piso de precio vigilado por Proa** | La REST no tiene stop loss (solo el MCP); el piso avisa y el usuario decide |
+| 14:05 | Plata parada ofrece solo **caución** | La REST no lista fondos comunes; la caución se estima y ejecuta por REST |
+| 14:05 | Personas demo sobre **GOOGL** con precios reales | Sus caídas históricas dan un buen contraste entre holder y nervioso |
+
+## 13. Estado actual (14:15)
+
+**Construido y verificado contra el simulador**
+- Snapshot real de la cuenta (`app/iol_client.py`): saldos, posiciones, movimientos, órdenes, historial de 3 años, tasa de caución, dólar MEP.
+- Watchers de plata parada, antipánico y anti-euforia, con el perfil moviendo umbrales y opciones.
+- Perfil con 5 dimensiones y arquetipo; "ya te conozco" a partir del historial.
+- Redactor con Claude (`claude-opus-5-5`, esfuerzo bajo, ~2-3 s) y validación en código.
+- Operaciones reales en el simulador: compra de 119 GOOGL (orden 24539) y caución de $100.000 a 1 día (orden 24540).
+- Bot de Telegram con todos los flujos, panel de operador y vista de impacto.
+- 35 tests (`uv run pytest`), incluidos los flujos del bot con Telegram e IOL simulados.
+- Imagen Docker probada en local.
+
+**Particularidades de la API de IOL (verificadas)**
+- `POST /broker/orders/estimate`: las **compras por `notional`** y las **ventas por `quantity`**. La otra combinación devuelve 422.
+- `/broker/accounts/activities` no trae el símbolo de las compras y ventas; `/activities/operations` sí.
+- `/bars` devuelve una barra por día más muchos ticks del día en curso: se deja el último por fecha.
+- Caución: mínimo $100.000; `repos/quotes` da la tasa en % (20 = 20% anual); el `bid` es lo que cobra quien coloca.
+- El simulador mueve precios en sábado y liquida la caución al instante (el saldo no baja).
+- La REST no lista fondos comunes ni tiene stop loss: eso está solo en el MCP.
+
+**Pendiente**
+- [ ] Deploy en Railway (falta `railway login` del dueño de la cuenta).
+- [ ] Probar a mano todos los flujos en Telegram con la cuenta real.
+- [ ] Chat "Explicame más" con herramientas en vivo de IOL (hoy recibe el contexto de la cuenta ya armado).
+- [ ] Actualizar el guion del pitch en `docs/pitch/`.
+
+**Cómo correr**: ver `README.md`. En local: `PROA_TRADING=simulador uv run uvicorn app.web:app --port 8000 --reload`.
