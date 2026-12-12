@@ -25,6 +25,8 @@ class State(BaseModel):
     snoozed: dict[str, str] = Field(default_factory=dict)  # key de evento → fecha ISO hasta la que calla
     concepts_seen: list[str] = Field(default_factory=list)
     reserved_ars: float = 0.0  # efectivo reservado tras tomar ganancia
+    floors: dict[str, float] = Field(default_factory=dict)  # pisos de precio que pidió vigilar (símbolo → precio)
+    invested_ars: float = 0.0  # plata que puso a rendir a partir de avisos de Proa
     pending: dict[str, dict[str, Any]] = Field(default_factory=dict)  # operaciones esperando confirmación
     chat: list[dict[str, str]] = Field(default_factory=list)  # historial corto de "Explicame más"
     log: list[dict[str, Any]] = Field(default_factory=list)  # auditoría: qué se mandó y por qué

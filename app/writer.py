@@ -131,6 +131,9 @@ def render(event: Event, profile: Profile, seen: list[str]) -> str:
         body = _antipanico(f, profile)
     elif event.kind == "anti_euforia":
         body = _anti_euforia(f)
+    elif event.kind == "piso":
+        body = (f"🛟 {f['symbol']} tocó el piso que me pediste vigilar: está en {fmt.money(f['precio'])} "
+                f"(tu piso era {fmt.money(f['piso'])}). Vos decidís qué hacer.")
     else:
         body = str(f.get("texto", ""))
     parts = [body, _concept(event, profile, seen), DISCLAIMER]
@@ -215,4 +218,43 @@ def polish(template: str, profile: Profile, allowed_symbols: set[str]) -> str:
     if problem or not text:
         log.warning("Texto de Claude rechazado (%s): va la plantilla", problem or "vacío")
         return template
+    return text
+
+
+CHAT_SYSTEM = """Sos Proa, un asistente de inversiones de IOL que conversa por chat con un inversor argentino.
+
+Reglas, sin excepción:
+- Español rioplatense, cálido y directo. Máximo 8 líneas, texto plano, sin markdown.
+- Usá solo los números y activos que aparecen en el CONTEXTO. Si te falta un dato, decilo: no lo inventes.
+- Explicá y mostrá opciones con sus pros y contras. No digas "comprá" ni "vendé" un activo puntual.
+- No prometas rendimientos.
+- Adaptá el nivel al perfil: con conocimiento bajo, sin jerga y con una comparación cotidiana.
+- Terminá con: "Info educativa, no es asesoramiento."
+"""
+
+
+def chat(context: str, profile: Profile, history: list[dict[str, str]], question: str) -> str:
+    """Respuesta conversacional ("Explicame más" y preguntas libres)."""
+    perfil = (f"Perfil: {profile.archetype}. Conocimiento {profile.conocimiento:.1f} de 3. "
+              f"Temperamento {profile.temperamento:.0f} de 100 (0 = nervioso, 100 = aguanta todo).")
+    messages = [{"role": m["role"], "content": m["content"]} for m in history[-6:]]
+    messages.append({"role": "user", "content": question})
+    try:
+        response = anthropic.Anthropic().beta.messages.create(
+            model=MODEL,
+            max_tokens=8000,
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+            output_config={"effort": "low"},
+            system=f"{CHAT_SYSTEM}\n{perfil}\n\nCONTEXTO (datos verificados de la cuenta):\n{context}",
+            messages=messages,
+        )
+    except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:
+        log.warning("Claude no disponible para el chat (%s)", type(e).__name__)
+        return "Ahora no puedo responderte, probá de nuevo en un rato."
+    if response.stop_reason == "refusal":
+        return "Eso no te lo puedo responder. Si querés, preguntame por tu cuenta o por algún concepto."
+    text = "\n".join(b.text for b in response.content if b.type == "text").strip()
+    if DISCLAIMER not in text:
+        text = f"{text}\n\n{DISCLAIMER}"
     return text

@@ -1,0 +1,525 @@
+"""Bot de Proa: conduce los flujos por Telegram (onboarding, avisos, botones, operaciones).
+
+Formato de los callbacks (máx. 64 bytes):
+  ob:<pregunta>:<respuesta>      onboarding
+  pf:<ok|cauto|arriesgado>       corrección del perfil
+  ev:<evento>:<acción>           botón de un aviso
+  no:<evento>:<motivo>           motivo de "Ahora no"
+  ds:<evento>:<símbolo>          destino de una rotación
+  fl:<evento>:<pct>              piso de precio a vigilar
+  am:<evento>:<op>:<pct>         monto de una operación
+  ok:<pendiente> / ko:<pendiente>  confirmar / cancelar
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import threading
+import time
+import uuid
+from datetime import date, timedelta
+from typing import Any
+
+from app import actions, fmt, personas
+from app.channels.telegram import Buttons, Telegram, TelegramError
+from app.engine import detect
+from app.events import Action, Event, Urgency
+from app.iol_client import fetch_snapshot
+from app.iol_rest import IOLError, IOLRest
+from app.profile import Onboarding, Profile, build_profile
+from app.snapshot import Currency, Snapshot
+from app.state import State, load
+from app.universe import BY_SYMBOL, allowed_symbols
+from app.watchers import drawdown, idle_cash, rally
+from app.writer import chat, polish, render, render_profile
+
+log = logging.getLogger("proa.bot")
+
+ONBOARDING: list[tuple[str, str, list[tuple[str, str]]]] = [
+    ("horizonte", "¿Para cuándo pensás usar la plata que invertís?",
+     [("En menos de 1 año", "corto"), ("En 1 a 3 años", "medio"), ("En más de 3 años", "largo")]),
+    ("ante_caida_20", "Si tu inversión cae 20% en un mes, ¿qué hacés?",
+     [("Vendo para no perder más", "vendo"), ("Espero a que se recupere", "espero"),
+      ("Compro más: está barata", "compro_mas")]),
+    ("conocimiento", "¿Cuánto sabés de inversiones?",
+     [("Nada, recién empiezo", "0"), ("Lo básico", "1"), ("Conozco bonos, acciones y CEDEARs", "2"),
+      ("Opero seguido", "3")]),
+    ("efectivo", "La plata que no tenés invertida, ¿cómo la preferís?",
+     [("Quieta, por si la necesito", "parado"), ("Rindiendo y disponible", "money_market")]),
+]
+CAUCION_MIN = 100_000  # mínimo del simulador (GET /broker/market-data/repos/terms)
+SNAPSHOT_TTL = 60
+
+
+def rows(buttons: list[tuple[str, str]], per_row: int = 2) -> Buttons:
+    return [buttons[i:i + per_row] for i in range(0, len(buttons), per_row)]
+
+
+class Bot:
+    def __init__(self, tg: Telegram, iol: IOLRest) -> None:
+        self.tg, self.iol = tg, iol
+        self.state: State = load()
+        self.lock = threading.RLock()
+        self._snap: tuple[float, Snapshot] | None = None
+        self.username = ""
+
+    # --- Datos ---------------------------------------------------------------------
+
+    def real_snapshot(self, fresh: bool = False) -> Snapshot:
+        if fresh or self._snap is None or time.time() - self._snap[0] > SNAPSHOT_TTL:
+            self._snap = (time.time(), fetch_snapshot(self.iol, extra_symbols=(personas.SYMBOL,)))
+        return self._snap[1]
+
+    def view(self, as_of: date | None = None, skip_days: int = 0) -> Snapshot:
+        """La cuenta como la ve Proa: real, o con la historia de la persona demo activa."""
+        snap = self.real_snapshot()
+        if self.state.persona:
+            snap = personas.apply(personas.PERSONAS[self.state.persona], snap, as_of=as_of)
+        elif as_of:
+            snap = snap.replay(as_of)
+        if skip_days:
+            snap = snap.model_copy(deep=True)
+            snap.as_of += timedelta(days=skip_days)
+        return snap
+
+    # --- Envío ---------------------------------------------------------------------
+
+    def say(self, text: str, buttons: Buttons | None = None) -> None:
+        if self.state.chat_id is None:
+            log.warning("Nadie le dio /start al bot todavía: no hay a quién escribirle")
+            return
+        try:
+            self.tg.send(self.state.chat_id, text, buttons)
+        except TelegramError as e:
+            log.error("No se pudo enviar: %s", e)
+
+    def send_event(self, event: Event, snap: Snapshot) -> None:
+        st = self.state
+        template = render(event, st.profile, st.concepts_seen)
+        text = polish(template, st.profile, allowed_symbols(snap))
+        st.events[event.id] = event
+        if event.concept and event.concept not in st.concepts_seen:
+            st.concepts_seen.append(event.concept)
+        st.audit("aviso", kind=event.kind, key=event.key, llm=text != template, facts=event.facts)
+        self.say(text, rows([(a.label, f"ev:{event.id}:{a.id}") for a in event.actions]))
+        st.save()
+
+    # --- Disparadores (panel de operador y loop proactivo) ---------------------------
+
+    def tick(self) -> int:
+        """Revisión proactiva sobre la cuenta real. Devuelve cuántos avisos mandó."""
+        with self.lock:
+            if self.state.chat_id is None:
+                return 0
+            snap = self.view()
+            sent = 0
+            for event in detect(snap, self.state):
+                self.send_event(event, snap)
+                self.state.snoozed[event.key] = (snap.as_of + timedelta(days=1)).isoformat()
+                sent += 1
+            sent += self._check_floors(snap)
+            self.state.save()
+            return sent
+
+    def _check_floors(self, snap: Snapshot) -> int:
+        sent = 0
+        for symbol, floor in list(self.state.floors.items()):
+            try:
+                price = float(self.iol.get(f"/broker/market-data/{symbol}/quote", market="BCBA", term="T1")["prices"]["current"])
+            except (IOLError, KeyError, TypeError):
+                continue
+            if price <= floor:
+                del self.state.floors[symbol]
+                self.send_event(Event(kind="piso", key=f"piso:{symbol}", urgency=Urgency.ALTA,
+                                      facts={"symbol": symbol, "precio": price, "piso": floor},
+                                      actions=[Action(id="vender_parte", label="Vender una parte"),
+                                               Action(id="mantener", label="Mantener")]), snap)
+                sent += 1
+        return sent
+
+    def run_scenario(self, name: str, day: date | None = None) -> str:
+        """Escenarios del panel de operador. Devuelve un texto de estado para el panel."""
+        with self.lock:
+            st = self.state
+            if st.chat_id is None:
+                return "Falta darle /start al bot en Telegram."
+            if name == "plata_parada":
+                snap = self.view(skip_days=5)
+                events = idle_cash.check(snap, st.profile, st.reserved_ars)
+                label = "plata parada (avanzando 5 días)"
+            elif name == "caida":
+                bars = self.real_snapshot().price_history.get(personas.SYMBOL, [])
+                candidates = personas.replay_candidates(bars)
+                if not candidates:
+                    return "No hay caídas reales para reproducir."
+                day = day or candidates[0].bottom
+                snap = self.view(as_of=day)
+                events = drawdown.check(snap, st.profile, st.reserved_ars)
+                label = f"caída real de {personas.SYMBOL} del {fmt.day(day)}"
+            elif name == "suba":
+                snap = self.view()
+                events = rally.check(snap, st.profile, st.reserved_ars)
+                label = "suba fuerte"
+            else:
+                return f"Escenario desconocido: {name}"
+            if not events:
+                st.audit("sin_aviso", escenario=name, perfil=st.profile.archetype)
+                st.save()
+                return f"Escenario {label}: para este perfil ({st.profile.archetype}) Proa no manda aviso."
+            self.send_event(events[0], snap)
+            return f"Enviado: {label}."
+
+    def set_persona(self, persona_id: str | None) -> str:
+        with self.lock:
+            st = self.state
+            st.persona = persona_id if persona_id in personas.PERSONAS else None
+            st.events, st.snoozed, st.concepts_seen, st.pending, st.chat = {}, {}, [], {}, []
+            snap = self.view()
+            onboarding = personas.PERSONAS[st.persona].onboarding if st.persona else self._onboarding()
+            st.profile = build_profile(snap, onboarding)
+            st.audit("persona", persona=st.persona or "cuenta real", arquetipo=st.profile.archetype)
+            st.save()
+            self._send_profile()
+            return f"Perfil activo: {personas.PERSONAS[st.persona].name if st.persona else 'cuenta real'}."
+
+    # --- Onboarding y perfil ---------------------------------------------------------
+
+    def _onboarding(self) -> Onboarding | None:
+        a = self.state.answers
+        if not all(key in a for key, _, _ in ONBOARDING):
+            return None
+        return Onboarding(horizonte=a["horizonte"], ante_caida_20=a["ante_caida_20"],
+                          conocimiento=int(a["conocimiento"]), efectivo=a["efectivo"])
+
+    def _ask(self, step: int) -> None:
+        key, question, options = ONBOARDING[step]
+        self.say(f"({step + 1}/{len(ONBOARDING)}) {question}",
+                 [[(label, f"ob:{key}:{value}")] for label, value in options])
+
+    def _send_profile(self) -> None:
+        self.say(render_profile(self.state.profile),
+                 [[("Sí, soy así", "pf:ok")], [("Soy más cauto", "pf:cauto"), ("Soy más arriesgado", "pf:arriesgado")]])
+
+    def _profile_line(self) -> str:
+        p = self.state.profile
+        return (f"Tu perfil ahora: {p.archetype}\nriesgo {p.riesgo:.0f}/100 · temperamento {p.temperamento:.0f}/100 · "
+                f"conocimiento {p.conocimiento:.1f}/3 · liquidez {p.liquidez:.0f}/100 · rotación {p.rotacion:.0f}/100")
+
+    # --- Entrada ---------------------------------------------------------------------
+
+    def handle(self, update: dict[str, Any]) -> None:
+        with self.lock:
+            try:
+                if "callback_query" in update:
+                    self._on_callback(update["callback_query"])
+                elif "message" in update and update["message"].get("text"):
+                    self._on_message(update["message"])
+            except IOLError as e:
+                log.error("IOL: %s", e)
+                self.say("No pude hablar con IOL en este momento. Probá de nuevo en un rato.")
+            except Exception:  # un update roto no puede tirar el bot
+                log.exception("Error manejando un update")
+            self.state.save()
+
+    def _on_message(self, msg: dict[str, Any]) -> None:
+        st, text = self.state, msg["text"].strip()
+        chat_id = msg["chat"]["id"]
+        if text.startswith("/start"):
+            st.chat_id = chat_id
+            st.answers, st.persona = {}, None
+            self.say("Hola, soy Proa 👋\n\nMiro tu cuenta de IOL y te escribo yo cuando pasa algo que importa: "
+                     "plata quieta, una caída, una suba. Te lo explico con tus números y vos decidís.\n\n"
+                     "Antes, 4 preguntas rápidas para conocerte.")
+            self._ask(0)
+            return
+        if st.chat_id != chat_id:
+            return  # un solo usuario: la cuenta del equipo
+        if text.startswith("/perfil"):
+            self.say(self._profile_line())
+        elif text.startswith("/revisar"):
+            if not self.tick():
+                self.say("Revisé tu cuenta y no hay nada que valga un aviso ahora.")
+        else:
+            self.tg.typing(chat_id)
+            answer = chat(self._context(), st.profile, st.chat, text)
+            st.chat += [{"role": "user", "content": text}, {"role": "assistant", "content": answer}]
+            st.chat = st.chat[-12:]
+            self.say(answer)
+
+    def _context(self, event: Event | None = None) -> str:
+        snap = self.view()
+        ctx: dict[str, Any] = {
+            "fecha": snap.as_of.isoformat(),
+            "efectivo_ars": snap.cash_available(Currency.ARS),
+            "efectivo_usd": snap.cash_available(Currency.USD),
+            "posiciones": [{"activo": p.symbol, "cantidad": p.quantity, "precio_compra": p.avg_price,
+                            "precio_hoy": p.last_price, "ganancia_pct": round(p.gain_pct, 4)} for p in snap.positions],
+            "tasas": [{"opcion": r.label, "tna": r.tna} for r in snap.rates],
+            "inflacion_mensual": 0.022,
+        }
+        last = event or (list(self.state.events.values())[-1] if self.state.events else None)
+        if last:
+            ctx["ultimo_aviso"] = {"tipo": last.kind, "datos": last.facts}
+        return json.dumps(ctx, ensure_ascii=False, default=str)
+
+    def _on_callback(self, cq: dict[str, Any]) -> None:
+        st = self.state
+        self.tg.answer(cq["id"])
+        if st.chat_id is None:
+            st.chat_id = cq["message"]["chat"]["id"]
+        kind, _, rest = cq.get("data", "").partition(":")
+        parts = rest.split(":")
+        if kind == "ob":
+            self._cb_onboarding(parts[0], parts[1])
+        elif kind == "pf":
+            self._cb_profile(parts[0])
+        elif kind in ("ok", "ko"):
+            self._cb_confirm(kind == "ok", parts[0])
+        else:
+            event = st.events.get(parts[0])
+            if event is None:
+                self.say("Ese aviso ya venció. Si querés, escribime /revisar.")
+            elif kind == "ev":
+                self._cb_event(event, parts[1])
+            elif kind == "no":
+                self._cb_not_now(event, parts[1])
+            elif kind == "ds":
+                self._cb_destination(event, parts[1])
+            elif kind == "fl":
+                self._cb_floor(event, float(parts[1]))
+            elif kind == "am":
+                self._cb_amount(event, parts[1], float(parts[2]))
+
+    def _cb_onboarding(self, key: str, value: str) -> None:
+        st = self.state
+        st.answers[key] = value
+        step = next((i for i, (k, _, _) in enumerate(ONBOARDING) if k not in st.answers), None)
+        if step is not None:
+            self._ask(step)
+            return
+        st.profile = build_profile(self.view(), self._onboarding())
+        st.audit("onboarding", respuestas=st.answers, arquetipo=st.profile.archetype)
+        self._send_profile()
+
+    def _cb_profile(self, answer: str) -> None:
+        p = self.state.profile
+        if answer == "cauto":
+            p.update("riesgo", 0, manual=True)
+            p.update("temperamento", 0, manual=True)
+        elif answer == "arriesgado":
+            p.update("riesgo", 100, manual=True)
+            p.update("temperamento", 100, manual=True)
+        self.state.audit("correccion_perfil", respuesta=answer, arquetipo=p.archetype)
+        head = "Perfecto, arranco con eso." if answer == "ok" else "Anotado, lo corregí."
+        self.say(f"{head} Voy a ir ajustándolo con lo que hagas.\n\n{self._profile_line()}\n\n"
+                 "Te escribo cuando pase algo que importe. También podés preguntarme lo que quieras.")
+
+    # --- Botones de un aviso ---------------------------------------------------------
+
+    def _cb_event(self, event: Event, action: str) -> None:
+        st, f, eid = self.state, event.facts, event.id
+        st.audit("toque", kind=event.kind, accion=action)
+        if action == "explicar":
+            if st.chat_id:
+                self.tg.typing(st.chat_id)
+            question = "Explicame más sobre este aviso: qué significa para mí y qué opciones tengo."
+            answer = chat(self._context(event), st.profile, [], question)
+            st.chat = [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
+            self.say(answer, rows([(a.label, f"ev:{eid}:{a.id}") for a in event.actions if a.id != "explicar"]))
+        elif action == "ahora_no":
+            if event.kind == "plata_parada":
+                reasons = [("La voy a usar pronto", "pronto"), ("No me interesa invertirla", "nunca"),
+                           ("Avisame más tarde", "luego")]
+            else:
+                reasons = [("Estoy cómodo así", "comodo"), ("Avisame más tarde", "luego")]
+            self.say("Dale. ¿Me contás por qué? Así aprendo cuándo vale la pena escribirte.",
+                     [[(label, f"no:{eid}:{reason}")] for label, reason in reasons])
+        elif action == "simular":
+            self._simulate_caucion(event, f["monto"])
+        elif action == "hacer":
+            self.say(f"¿Cuánto querés poner a rendir de tus {fmt.money(f['monto'])}? Conviene dejar un colchón "
+                     "para lo que necesites pronto.",
+                     [[("25%", f"am:{eid}:cau:25"), ("50%", f"am:{eid}:cau:50"), ("Todo", f"am:{eid}:cau:100")]])
+        elif action == "mantener":
+            st.profile.update("temperamento", 100)
+            self.say(f"Listo, no tocamos nada. Lo anoto: aguantaste otra caída.\n\n{self._profile_line()}")
+        elif action in ("proteger", "asegurar"):
+            precio = fmt.money(f["precio_hoy"])
+            self.say(f"Puedo vigilar {f['symbol']} y avisarte si baja de un piso, para que decidas con un toque. "
+                     f"Hoy está en {precio}. ¿Qué piso querés?",
+                     [[("5% abajo", f"fl:{eid}:5"), ("10% abajo", f"fl:{eid}:10"), ("15% abajo", f"fl:{eid}:15")]])
+        elif action == "comprar_mas":
+            self.say(f"¿Cuánto más querés sumar a {f['symbol']}? Es un porcentaje de lo que ya tenés.",
+                     [[("+10%", f"am:{eid}:buy:10"), ("+25%", f"am:{eid}:buy:25"), ("+50%", f"am:{eid}:buy:50")]])
+        elif action == "vender_parte":
+            self.say(f"¿Qué parte de {f['symbol']} querés vender?",
+                     [[("25%", f"am:{eid}:sell:25"), ("50%", f"am:{eid}:sell:50"), ("Todo", f"am:{eid}:sell:100")]])
+        elif action == "tomar_ganancia":
+            self.say(f"¿Qué parte de {f['symbol']} querés pasar a efectivo? Esa plata queda reservada: "
+                     "no te la voy a marcar como plata parada.",
+                     [[("25%", f"am:{eid}:cash:25"), ("50%", f"am:{eid}:cash:50"), ("Todo", f"am:{eid}:cash:100")]])
+        elif action == "rotar":
+            symbols = [s for d in f.get("destinos", []) for s in d["examples"]][:6]
+            if not symbols:
+                self.say("No encontré un destino adecuado en el universo curado para tu cartera.")
+                return
+            self.say("¿A dónde querés rotar? Son ejemplos del universo curado para tu perfil, no una recomendación.",
+                     rows([(f"{s} · {BY_SYMBOL[s].name}", f"ds:{eid}:{s}") for s in symbols], per_row=1))
+
+    def _cb_not_now(self, event: Event, reason: str) -> None:
+        st, today = self.state, date.today()
+        days, reply = {
+            "pronto": (7, "Perfecto, no te insisto. Si en una semana sigue quieta, te vuelvo a avisar."),
+            "nunca": (365, "Entendido: es tu ahorro y lo dejás así. No te aviso más por este saldo."),
+            "luego": (3, "Dale, te lo recuerdo en unos días."),
+            "comodo": (30, "Perfecto, lo dejo así. Solo te aviso si cambia mucho."),
+        }.get(reason, (3, "Dale."))
+        st.snoozed[event.key] = (today + timedelta(days=days)).isoformat()
+        if event.kind == "plata_parada":
+            st.profile.update("liquidez", {"pronto": 80, "nunca": 100}.get(reason, st.profile.liquidez))
+        elif reason == "comodo":
+            st.profile.update("rotacion", 0)
+        st.audit("ahora_no", kind=event.kind, motivo=reason, silencio_dias=days)
+        self.say(f"{reply}\n\n{self._profile_line()}")
+
+    def _cb_destination(self, event: Event, symbol: str) -> None:
+        if symbol not in BY_SYMBOL:
+            return
+        self.say(f"¿Qué parte de {event.facts['symbol']} querés rotar a {symbol}?",
+                 [[("10%", f"am:{event.id}:r{symbol}:10"), ("25%", f"am:{event.id}:r{symbol}:25"),
+                   ("50%", f"am:{event.id}:r{symbol}:50")]])
+
+    def _cb_floor(self, event: Event, pct: float) -> None:
+        symbol, price = event.facts["symbol"], float(event.facts["precio_hoy"])
+        floor = round(price * (1 - pct / 100), 2)
+        self.state.floors[symbol] = floor
+        self.state.audit("piso", symbol=symbol, piso=floor)
+        self.say(f"Hecho. Si {symbol} baja de {fmt.money(floor)}, te escribo en el momento con las opciones. "
+                 "No voy a vender nada sin que lo confirmes.")
+
+    # --- Operaciones: estimar → confirmar → ejecutar en el simulador -------------------
+
+    def _simulate_caucion(self, event: Event, amount: float) -> None:
+        tna = next((o["tna"] for o in event.facts.get("opciones", []) if o["id"] == "caucion_1d"), None)
+        if tna is None or amount < CAUCION_MIN:
+            self.say(f"Para una caución hacen falta al menos {fmt.money(CAUCION_MIN)}.")
+            return
+        fees = actions.total_fees(actions.estimate_caucion(self.iol, amount))
+        interest = amount * tna / 365
+        self.say(f"🧮 Simulación con datos reales de hoy\n\n"
+                 f"Colocás {fmt.money(amount)} en caución a 1 día al {fmt.pct(tna)} anual.\n"
+                 f"Interés de 1 día: {fmt.money(interest)}\n"
+                 f"Costos (derechos de mercado e IVA): {fmt.money(fees)}\n"
+                 f"Te queda: {fmt.money(interest - fees)} por día\n\n"
+                 "Al día siguiente la plata vuelve sola a tu cuenta, con el interés. Todavía no operé nada.",
+                 [[("Hacerlo", f"ev:{event.id}:hacer"), ("Ahora no", f"ev:{event.id}:ahora_no")]])
+
+    def _cb_amount(self, event: Event, op: str, pct: float) -> None:
+        f = event.facts
+        legs: list[dict[str, Any]] = []
+        if op == "cau":
+            amount = round(f["monto"] * pct / 100, 2)
+            if amount < CAUCION_MIN:
+                self.say(f"Ese monto es menor al mínimo de una caución ({fmt.money(CAUCION_MIN)}). Elegí un porcentaje mayor.")
+                return
+            fees = actions.total_fees(actions.estimate_caucion(self.iol, amount))
+            tna = next((o["tna"] for o in f.get("opciones", []) if o["id"] == "caucion_1d"), 0)
+            legs = [{"type": "caucion", "amount": amount}]
+            summary = (f"Caución a 1 día por {fmt.money(amount)} al {fmt.pct(tna)} anual.\n"
+                       f"Interés de 1 día: {fmt.money(amount * tna / 365)} · Costos: {fmt.money(fees)}")
+        else:
+            symbol = f["symbol"]
+            position = next((p for p in self.view().positions if p.symbol == symbol), None)
+            if position is None:
+                self.say(f"No encuentro {symbol} en tu cuenta.")
+                return
+            notional = round(position.value * pct / 100, 2)
+            if op == "buy":
+                cost = self._order_cost(symbol, "buy", notional)
+                legs = [{"type": "order", "symbol": symbol, "side": "buy", "notional": notional, "temp": 100}]
+                summary = f"Compra de {symbol} por {fmt.money(notional)}.\nComisión estimada: {fmt.money(cost)}"
+            elif op in ("sell", "cash"):
+                cost = self._order_cost(symbol, "sell", notional)
+                legs = [{"type": "order", "symbol": symbol, "side": "sell", "notional": notional,
+                         "temp": 0 if event.kind in ("antipanico", "piso") else None, "reserve": op == "cash"}]
+                summary = f"Venta de {symbol} por {fmt.money(notional)}.\nComisión estimada: {fmt.money(cost)}"
+                if op == "cash":
+                    summary += "\nLa plata queda reservada en tu cuenta."
+            elif op.startswith("r") and op[1:] in BY_SYMBOL:
+                dest = op[1:]
+                sell_cost = self._order_cost(symbol, "sell", notional)
+                buy_amount = round(notional - sell_cost, 2)
+                buy_cost = self._order_cost(dest, "buy", buy_amount)
+                legs = [{"type": "order", "symbol": symbol, "side": "sell", "notional": notional},
+                        {"type": "order", "symbol": dest, "side": "buy", "notional": round(buy_amount - buy_cost, 2)}]
+                summary = (f"Rotación: vendés {fmt.money(notional)} de {symbol} y comprás {dest} ({BY_SYMBOL[dest].name}).\n"
+                           f"Comisiones estimadas: {fmt.money(sell_cost + buy_cost)}")
+            else:
+                return
+        pid = uuid.uuid4().hex[:8]
+        self.state.pending[pid] = {"event": event.id, "kind": event.kind, "legs": legs, "summary": summary}
+        self.say(f"Revisá antes de confirmar:\n\n{summary}\n\nSe ejecuta en el simulador de IOL.",
+                 [[("✅ Confirmar", f"ok:{pid}"), ("Cancelar", f"ko:{pid}")]])
+
+    def _order_cost(self, symbol: str, side: str, notional: float) -> float:
+        est = actions.estimate_order(self.iol, symbol, side, notional=notional)
+        fees = est.get("regulatory_fees", {})
+        return (float(est.get("commission", {}).get("value", 0)) + float(fees.get("vat", {}).get("value", 0))
+                + float(fees.get("market_fee", {}).get("value", 0)))
+
+    def _cb_confirm(self, confirmed: bool, pid: str) -> None:
+        st = self.state
+        op = st.pending.pop(pid, None)
+        if op is None:
+            self.say("Esa operación ya no está pendiente.")
+            return
+        if not confirmed:
+            st.audit("cancelada", resumen=op["summary"])
+            self.say("Cancelado. No operé nada.")
+            return
+        try:
+            for leg in op["legs"]:
+                if leg["type"] == "caucion":
+                    actions.place_caucion(self.iol, leg["amount"])
+                    st.invested_ars += leg["amount"]
+                    st.profile.update("liquidez", 20)
+                else:
+                    actions.place_order(self.iol, leg["symbol"], leg["side"], notional=leg["notional"])
+                    st.profile.update("rotacion", 100)
+                    if leg.get("temp") is not None:
+                        st.profile.update("temperamento", leg["temp"])
+                    if leg.get("reserve"):
+                        st.reserved_ars += leg["notional"]
+        except IOLError as e:
+            log.error("Operación rechazada: %s", e)
+            st.audit("rechazada", resumen=op["summary"], error=str(e)[:200])
+            self.say("IOL rechazó la operación, así que no se ejecutó. "
+                     "Puede ser que no tengas ese activo o ese saldo en la cuenta del simulador.")
+            return
+        self._snap = None
+        st.audit("ejecutada", resumen=op["summary"])
+        self.say(f"✅ Hecho en el simulador de IOL.\n\n{op['summary']}\n\n{self._profile_line()}")
+
+    # --- Loops -----------------------------------------------------------------------
+
+    def poll_forever(self) -> None:
+        offset = 0
+        while True:
+            try:
+                for update in self.tg.updates(offset):
+                    offset = update["update_id"] + 1
+                    self.handle(update)
+            except TelegramError as e:
+                log.warning("Telegram: %s", e)
+                time.sleep(3)
+
+    def tick_forever(self, every: int = 300) -> None:
+        """Loop proactivo: solo con la cuenta real (con una persona demo, los avisos los dispara el panel)."""
+        while True:
+            time.sleep(every)
+            if self.state.persona is None:
+                try:
+                    self.tick()
+                except (IOLError, TelegramError) as e:
+                    log.warning("tick: %s", e)
