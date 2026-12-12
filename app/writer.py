@@ -233,28 +233,65 @@ Reglas, sin excepción:
 """
 
 
-def chat(context: str, profile: Profile, history: list[dict[str, str]], question: str) -> str:
-    """Respuesta conversacional ("Explicame más" y preguntas libres)."""
+MCP_HINT = """
+Tenés herramientas de IOL en vivo (cotizaciones, historial, tasas de caución, fondos comunes, curvas de
+rendimiento, eventos corporativos, simulaciones de renta fija). Usalas cuando la pregunta necesite un dato
+que no está en el CONTEXTO: no respondas de memoria sobre precios o tasas. Los números que devuelven esas
+herramientas son datos verificados y los podés usar. Para los datos de la cuenta del usuario, mandá el CONTEXTO.
+"""
+TOOL_BLOCKS = {"mcp_tool_use", "mcp_tool_result"}
+
+
+def chat(context: str, profile: Profile, history: list[dict[str, str]], question: str,
+         mcp_token: str | None = None, mcp_tools: list[str] | None = None) -> str:
+    """Respuesta conversacional ("Explicame más" y preguntas libres).
+
+    Con `mcp_token`, Claude consulta el servidor MCP de IOL (solo las tools de `mcp_tools`).
+    """
     perfil = (f"Perfil: {profile.archetype}. Conocimiento {profile.conocimiento:.1f} de 3. "
               f"Temperamento {profile.temperamento:.0f} de 100 (0 = nervioso, 100 = aguanta todo).")
-    messages = [{"role": m["role"], "content": m["content"]} for m in history[-6:]]
+    messages: list[dict] = [{"role": m["role"], "content": m["content"]} for m in history[-6:]]
     messages.append({"role": "user", "content": question})
+    betas = ["server-side-fallback-2026-07-01"]
+    extra: dict = {}
+    system = f"{CHAT_SYSTEM}\n{perfil}"
+    if mcp_token and mcp_tools:
+        betas.append("mcp-client-2025-11-20")
+        extra["mcp_servers"] = [{"type": "url", "url": os.environ.get("IOL_MCP_URL", "https://mcp.invertironline.com"),
+                                 "name": "iol", "authorization_token": mcp_token}]
+        extra["tools"] = [{"type": "mcp_toolset", "mcp_server_name": "iol", "default_config": {"enabled": False},
+                           "configs": {name: {"enabled": True} for name in mcp_tools}}]
+        system += MCP_HINT
+    system += f"\n\nCONTEXTO (datos verificados de la cuenta):\n{context}"
+
+    used: list[str] = []
+    text = ""
     try:
-        response = anthropic.Anthropic().beta.messages.create(
-            model=MODEL,
-            max_tokens=8000,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            output_config={"effort": "low"},
-            system=f"{CHAT_SYSTEM}\n{perfil}\n\nCONTEXTO (datos verificados de la cuenta):\n{context}",
-            messages=messages,
-        )
+        client = anthropic.Anthropic()
+        for _ in range(4):  # si el turno se pausa por herramientas del servidor, se retoma
+            response = client.beta.messages.create(
+                model=MODEL, max_tokens=8000, betas=betas, fallbacks="default",
+                output_config={"effort": "low"}, system=system, messages=messages, **extra)
+            for block in response.content:
+                if block.type == "mcp_tool_use":
+                    used.append(block.name)
+                if block.type in TOOL_BLOCKS:
+                    text = ""  # lo que dijo antes de consultar no es la respuesta
+                elif block.type == "text":
+                    text += block.text
+            if response.stop_reason != "pause_turn":
+                break
+            messages.append({"role": "assistant", "content": response.content})
     except (anthropic.APIStatusError, anthropic.APIConnectionError) as e:
         log.warning("Claude no disponible para el chat (%s)", type(e).__name__)
+        if mcp_token:  # plan B: sin herramientas, con el contexto de la cuenta
+            return chat(context, profile, history, question)
         return "Ahora no puedo responderte, probá de nuevo en un rato."
     if response.stop_reason == "refusal":
         return "Eso no te lo puedo responder. Si querés, preguntame por tu cuenta o por algún concepto."
-    text = "\n".join(b.text for b in response.content if b.type == "text").strip()
+    text = text.strip()
     if DISCLAIMER not in text:
         text = f"{text}\n\n{DISCLAIMER}"
+    if used:
+        text += "\n\n🔎 Consulté en IOL (MCP): " + ", ".join(dict.fromkeys(used))
     return text

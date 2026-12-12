@@ -73,6 +73,7 @@ def bot(tmp_path, monkeypatch):
     monkeypatch.setenv("PROA_LLM", "off")
     monkeypatch.setenv("PROA_TRADING", "simulador")
     monkeypatch.setattr("app.bot.chat", lambda *a, **k: "explicación de prueba")
+    monkeypatch.setattr("app.iol_mcp.access_token", lambda: None)
     b = Bot(FakeTelegram(), FakeIOL())
     b.handle({"message": {"text": "/start", "chat": {"id": 7}}})
     return b

@@ -21,7 +21,7 @@ import uuid
 from datetime import date, timedelta
 from typing import Any
 
-from app import actions, fmt, personas
+from app import actions, fmt, iol_mcp, personas
 from app.channels.telegram import Buttons, Telegram, TelegramError
 from app.engine import detect
 from app.events import Action, Event, Urgency
@@ -62,6 +62,7 @@ class Bot:
         self.state: State = load()
         self.lock = threading.RLock()
         self._snap: tuple[float, Snapshot] | None = None
+        self._mcp: tuple[float, str | None] = (0.0, None)
         self.username = ""
 
     # --- Datos ---------------------------------------------------------------------
@@ -82,6 +83,15 @@ class Bot:
             snap = snap.model_copy(deep=True)
             snap.as_of += timedelta(days=skip_days)
         return snap
+
+    def _ask_claude(self, question: str, history: list[dict[str, str]], event: Event | None = None) -> str:
+        """Chat con Claude. Si el MCP de IOL está autorizado, Claude consulta sus tools en vivo."""
+        if time.time() - self._mcp[0] > 600:
+            self._mcp = (time.time(), iol_mcp.access_token())
+        # Con una persona demo, la cuenta sale del contexto: el MCP devolvería la cuenta real.
+        tools = iol_mcp.MARKET_TOOLS + (iol_mcp.ACCOUNT_TOOLS if self.state.persona is None else [])
+        return chat(self._context(event), self.state.profile, history, question,
+                    mcp_token=self._mcp[1], mcp_tools=tools)
 
     # --- Envío ---------------------------------------------------------------------
 
@@ -246,7 +256,7 @@ class Bot:
                 self.say("Revisé tu cuenta y no hay nada que valga un aviso ahora.")
         else:
             self.tg.typing(chat_id)
-            answer = chat(self._context(), st.profile, st.chat, text)
+            answer = self._ask_claude(text, st.chat)
             st.chat += [{"role": "user", "content": text}, {"role": "assistant", "content": answer}]
             st.chat = st.chat[-12:]
             self.say(answer)
@@ -328,7 +338,7 @@ class Bot:
             if st.chat_id:
                 self.tg.typing(st.chat_id)
             question = "Explicame más sobre este aviso: qué significa para mí y qué opciones tengo."
-            answer = chat(self._context(event), st.profile, [], question)
+            answer = self._ask_claude(question, [], event)
             st.chat = [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
             self.say(answer, rows([(a.label, f"ev:{eid}:{a.id}") for a in event.actions if a.id != "explicar"]))
         elif action == "ahora_no":
