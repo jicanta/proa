@@ -89,6 +89,7 @@ def parse_position(raw: dict[str, Any]) -> Position:
         last_price=float(raw["market_value"]["current_price"]),
         sector=item.sector if item else None,
         country=inst.get("country"),
+        lot_size=float(inst.get("lot_size") or 1),
         is_diversified=kind in (AssetType.FCI, AssetType.ETF, AssetType.CAUCION) or symbol in DIVERSIFIED,
     )
 

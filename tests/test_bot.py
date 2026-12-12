@@ -215,3 +215,28 @@ def test_cuenta_real_sin_caida_no_manda_aviso(bot):
     before = len(bot.tg.sent)
     assert "decide no mandar aviso" in bot.run_scenario("suba") or "no tiene posiciones" in bot.run_scenario("suba")
     assert len(bot.tg.sent) == before
+
+
+def test_silencio_nocturno():
+    from datetime import datetime
+    from app.bot import quiet_hours
+    assert quiet_hours(datetime(2026, 12, 12, 23, 0)) and quiet_hours(datetime(2026, 12, 13, 3, 0))
+    assert not quiet_hours(datetime(2026, 12, 12, 9, 0)) and not quiet_hours(datetime(2026, 12, 12, 17, 30))
+
+
+def test_las_cauciones_no_bajan_el_riesgo_del_perfil():
+    from app.profile import from_history
+    from app.snapshot import AssetType
+    from tests.factories import pos, snap
+    s = snap(positions=[pos("GOOGL", 10, 100, 100, AssetType.CEDEAR), pos("Colocadora en Pesos", 1, 9000, 9000, AssetType.CAUCION)])
+    assert from_history(s)[0]["riesgo"] == 100
+
+
+def test_los_bonos_se_valuan_cada_100_nominales():
+    from app.iol_client import parse_position
+    bono = parse_position({
+        "instrument": {"symbol": "AL30", "type": "TIT. PUBLICOS", "exchange": "BCBA", "currency": "ARS", "lot_size": 100},
+        "availability": {"quantity_available": 103, "quantity_held": 0},
+        "cost_basis": {"average_entry_price": 84892.14}, "market_value": {"current_price": 84778.04}})
+    assert round(bono.cost, 2) == 87438.90  # lo que se pagó de verdad en el simulador
+    assert round(bono.value) == 87321

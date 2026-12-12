@@ -72,7 +72,7 @@ def check(snap: Snapshot, profile: Profile, reserved_ars: float = 0.0) -> list[E
             propias.append({"fecha": e.start.isoformat(), "caida": round(e.drop, 4), "vendio": sold,
                             "variacion_desde_entonces": round(now / e.pre_price - 1, 4) if now else None})
 
-        loss_ars = snap.to_ars(p.quantity * (ref.close - bars[-1].close), p.currency)
+        loss_ars = snap.to_ars(p.units * (ref.close - bars[-1].close), p.currency)
         events.append(Event(
             kind="antipanico", key=f"antipanico:{p.symbol}:{ref.date.isoformat()}", urgency=Urgency.ALTA,
             impact_ars=loss_ars,

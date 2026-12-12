@@ -98,7 +98,7 @@ def _antipanico(f: dict, profile: Profile) -> str:
         hizo = "vendiste" if h["vendio"] else "no vendiste"
         lines.append(f"Ya te pasó algo así: en la caída del {fmt.day(h['fecha'])} {hizo}.")
     if profile.temperamento >= 60:
-        lines.append("Vos solés aguantar estas caídas. No hace falta hacer nada, pero estas son tus opciones.")
+        lines.append("Vos solés aguantar estas caídas: no hace falta hacer nada.")
     elif profile.temperamento < 40:
         lines.append("Sé que estas caídas te ponen nervioso. Antes de vender, mirá las opciones.")
     return "\n\n".join(lines)
@@ -122,6 +122,25 @@ def _anti_euforia(f: dict) -> str:
     return "\n\n".join(lines)
 
 
+OPTION_TEXT = {
+    "mantener": "mantener y no tocar nada",
+    "proteger": "proteger con un stop loss (una venta automática si baja de un piso que elegís)",
+    "comprar_mas": "comprar más",
+    "vender_parte": "vender una parte",
+    "asegurar": "asegurar la ganancia con un stop loss",
+    "rotar": "rotar una parte a otro activo",
+    "tomar_ganancia": "pasar una parte a efectivo",
+    "simular": "simular cuánto rendiría",
+    "hacer": "ponerla a rendir",
+}
+
+
+def _options(event: Event) -> str:
+    """Las opciones del texto son exactamente las de los botones."""
+    names = [OPTION_TEXT[a.id] for a in event.actions if a.id in OPTION_TEXT]
+    return "Tus opciones: " + " · ".join(names) + "." if names else ""
+
+
 def render(event: Event, profile: Profile, seen: list[str]) -> str:
     """Plantilla determinística. Es también el plan B si Claude no está disponible."""
     f = event.facts
@@ -136,7 +155,7 @@ def render(event: Event, profile: Profile, seen: list[str]) -> str:
                 f"(tu piso era {fmt.money(f['piso'])}). Vos decidís qué hacer.")
     else:
         body = str(f.get("texto", ""))
-    parts = [body, _concept(event, profile, seen), DISCLAIMER]
+    parts = [body, _options(event), _concept(event, profile, seen), DISCLAIMER]
     return "\n\n".join(p for p in parts if p)
 
 
@@ -182,7 +201,8 @@ Reglas, sin excepción:
 - No recomiendes comprar ni vender nada puntual: describí opciones.
 - No prometas rendimientos.
 - Conservá los emojis iniciales, el bloque que empieza con 📘 si existe y la línea final "Info educativa, no es asesoramiento."
-- Máximo 9 líneas. Texto plano, sin markdown.
+- Si el mensaje trae una línea "Tus opciones:", nombrá esas mismas opciones y ninguna otra: son los botones que va a ver.
+- Máximo 10 líneas. Texto plano, sin markdown.
 
 Adaptá el tono al perfil:
 - Conocimiento bajo: frases simples, sin jerga. Conocimiento alto: más preciso y más corto.

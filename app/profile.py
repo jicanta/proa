@@ -78,10 +78,12 @@ def from_history(snap: Snapshot) -> tuple[dict[str, float], list[str]]:
     evidence: list[str] = []
     total = snap.total_value_ars()
 
-    # riesgo: peso de renta variable dentro de lo invertido (el efectivo se mide aparte, en liquidez)
-    invested = sum(snap.to_ars(p.value, p.currency) for p in snap.positions)
+    # riesgo: peso de renta variable dentro de lo invertido en activos con precio de mercado.
+    # Cauciones y fondos de dinero no cuentan acá: son liquidez.
+    market = [p for p in snap.positions if p.asset_type not in CASH_LIKE]
+    invested = sum(snap.to_ars(p.value, p.currency) for p in market)
     if invested > 0:
-        rv = sum(snap.to_ars(p.value, p.currency) for p in snap.positions if p.asset_type in RENTA_VARIABLE)
+        rv = sum(snap.to_ars(p.value, p.currency) for p in market if p.asset_type in RENTA_VARIABLE)
         dims["riesgo"] = _clamp(rv / invested * 100)
 
     # liquidez: qué parte de la cuenta está en efectivo

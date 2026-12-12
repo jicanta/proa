@@ -82,6 +82,8 @@ def apply(persona: Persona, real: Snapshot, as_of: date | None = None) -> Snapsh
     snap.as_of = day
     snap.synthetic = True
     snap.positions = [p for p in snap.positions if p.symbol != SYMBOL]
+    if as_of and as_of < real.as_of:
+        snap.positions = []  # viaje al pasado: lo que la cuenta real compró hoy todavía no existía
     if holding:
         snap.positions.append(Position(symbol=SYMBOL, asset_type=AssetType.CEDEAR, currency=Currency.ARS,
                                        quantity=qty, avg_price=avg, last_price=price_on(bars, day) or avg,

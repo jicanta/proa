@@ -41,8 +41,9 @@ async def lifespan(_: FastAPI):
         bot.username = bot.tg.me().get("username", "")
     except TelegramError as e:
         log.error("Telegram no responde: %s", e)
-    threading.Thread(target=bot.poll_forever, daemon=True).start()
-    threading.Thread(target=bot.tick_forever, daemon=True).start()
+    if os.environ.get("PROA_LOOPS", "on") != "off":  # "off": solo el panel (pruebas, o si otro proceso ya atiende el bot)
+        threading.Thread(target=bot.poll_forever, daemon=True).start()
+        threading.Thread(target=bot.tick_forever, daemon=True).start()
     log.info("Proa arriba. Bot: @%s · ejecución en simulador: %s", bot.username, actions.trading_enabled())
     yield
 

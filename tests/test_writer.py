@@ -34,3 +34,15 @@ def test_validacion_rechaza_activos_fuera_del_universo():
 def test_validacion_exige_disclaimer():
     original = render(evento(), Profile(), seen=[])
     assert "disclaimer" in validate(original, original.replace(DISCLAIMER, ""), set())
+
+
+def test_el_texto_nombra_las_mismas_opciones_que_los_botones():
+    from app.watchers import drawdown
+    from tests.factories import bars, flat, pos
+    closes = flat(250) + [100 * (1 - 0.2 * k / 5) for k in range(1, 6)]
+    s = snap(ars=50_000, positions=[pos("GGAL", 100, 100, closes[-1])], history={"GGAL": bars(closes)})
+    nervioso = render(drawdown.check(s, Profile(temperamento=10))[0], Profile(temperamento=10), seen=[])
+    holder = render(drawdown.check(s, Profile(temperamento=95))[0], Profile(temperamento=95), seen=[])
+    assert "Tus opciones: mantener y no tocar nada · proteger con un stop loss" in nervioso
+    assert "vender una parte" in nervioso and "vender una parte" not in holder
+    assert "comprar más" in holder

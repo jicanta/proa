@@ -18,7 +18,7 @@ import logging
 import threading
 import time
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from app import actions, fmt, iol_mcp, personas
@@ -50,6 +50,23 @@ ONBOARDING: list[tuple[str, str, list[tuple[str, str]]]] = [
 ]
 CAUCION_MIN = 100_000  # mínimo del simulador (GET /broker/market-data/repos/terms)
 SNAPSHOT_TTL = 60
+
+
+def _rounded(value: Any) -> Any:
+    """Montos sin decimales, para que el chat diga los mismos números que los avisos."""
+    if isinstance(value, float):
+        return round(value) if abs(value) >= 100 else round(value, 4)
+    if isinstance(value, dict):
+        return {k: _rounded(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_rounded(v) for v in value]
+    return value
+
+
+def quiet_hours(now: datetime | None = None) -> bool:
+    """Silencio nocturno: de 21 a 9, hora de Argentina (UTC-3, sin horario de verano)."""
+    hour = (now or datetime.now(timezone(timedelta(hours=-3)))).hour
+    return hour >= 21 or hour < 9
 
 
 def rows(buttons: list[tuple[str, str]], per_row: int = 2) -> Buttons:
@@ -173,6 +190,8 @@ class Bot:
                 label = "suba fuerte"
             else:
                 return f"Escenario desconocido: {name}"
+            if st.persona:  # con una persona demo, el escenario habla de su activo
+                events.sort(key=lambda e: e.facts.get("symbol") != personas.SYMBOL)
             if not events:
                 st.audit("sin_aviso", escenario=name, perfil=st.profile.archetype)
                 st.save()
@@ -275,7 +294,7 @@ class Bot:
         last = event or (list(self.state.events.values())[-1] if self.state.events else None)
         if last:
             ctx["ultimo_aviso"] = {"tipo": last.kind, "datos": last.facts}
-        return json.dumps(ctx, ensure_ascii=False, default=str)
+        return json.dumps(_rounded(ctx), ensure_ascii=False, default=str)
 
     def _on_callback(self, cq: dict[str, Any]) -> None:
         st = self.state
@@ -554,7 +573,7 @@ class Bot:
         """Loop proactivo: solo con la cuenta real (con una persona demo, los avisos los dispara el panel)."""
         while True:
             time.sleep(every)
-            if self.state.persona is None:
+            if self.state.persona is None and not quiet_hours():  # lo de la noche espera a la mañana
                 try:
                     self.tick()
                 except (IOLError, TelegramError) as e:

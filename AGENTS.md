@@ -2,7 +2,7 @@
 
 > Fuente de verdad para cualquier agente de código (Claude Code, Codex, Cursor, etc.) y para el equipo.
 > `CLAUDE.md` importa este archivo. Si cambia una decisión, **se actualiza acá primero**.
-> Última actualización: 2026-12-12 14:15 (recorte construido; ver §13 para el estado real).
+> Última actualización: 2026-12-12 14:50 (construido y verificado de punta a punta; ver §13).
 
 ## 1. Contexto
 
@@ -376,7 +376,7 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 | 14:05 | Personas demo sobre **GOOGL** con precios reales | Sus caídas históricas dan un buen contraste entre holder y nervioso |
 | 14:26 | Foco: reactivar inactivos, mantener activos y aumentar operaciones; el usuario ya no es solo el principiante | Es el problema que planteó el juez; más operaciones es la métrica de negocio de IOL |
 
-## 13. Estado actual (14:15)
+## 13. Estado actual (14:50)
 
 **Construido y verificado contra el simulador**
 - Snapshot real de la cuenta (`app/iol_client.py`): saldos, posiciones, movimientos, órdenes, historial de 3 años, tasa de caución, dólar MEP.
@@ -385,7 +385,8 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 - Redactor con Claude (`claude-opus-5-5`, esfuerzo bajo, ~2-3 s) y validación en código.
 - Operaciones reales en el simulador: compra de 119 GOOGL (orden 24539) y caución de $100.000 a 1 día (orden 24540).
 - Bot de Telegram con todos los flujos, panel de operador y vista de impacto.
-- 35 tests (`uv run pytest`), incluidos los flujos del bot con Telegram e IOL simulados.
+- MCP de IOL: el chat usa sus tools de lectura en vivo y "Proteger" crea un stop loss real.
+- Silencio nocturno (21 a 9) en el loop proactivo.
 - Imagen Docker probada en local.
 
 **Particularidades de la API de IOL (verificadas)**
@@ -395,11 +396,18 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 - Caución: mínimo $100.000; `repos/quotes` da la tasa en % (20 = 20% anual); el `bid` es lo que cobra quien coloca.
 - El simulador mueve precios en sábado y liquida la caución al instante (el saldo no baja).
 - La REST no lista fondos comunes ni tiene stop loss: eso está solo en el MCP.
+- **Los bonos cotizan cada 100 nominales** (`lot_size: 100`): valor = cantidad × precio / 100. El `total_cost` que devuelve IOL para bonos viene multiplicado por 100: no usarlo.
+- MCP: el token dura 15 minutos y se renueva con refresh token; `term` va en minúscula (`t1`); el precio de un stop loss tiene que ser múltiplo de $0,05; esta cuenta solo admite stop loss por precio, vendido a mercado.
+
+**Verificación (14:50)**
+- `uv run pytest`: 40 tests.
+- `scripts/e2e_live.py`: 22 de 22 verificaciones contra IOL, Claude y el MCP reales. En la corrida completa se ejecutaron en el simulador una caución de $2.258.379, un stop loss por MCP (borrado después) y una rotación (venta de 11 GOOGL, compra de 103 nominales de AL30).
+- La cuenta del simulador quedó con 108 GOOGL, 103 AL30, dos cauciones que vencen el 13/12 y sin stop loss activos.
 
 **Pendiente**
-- [ ] Deploy en Railway (falta `railway login` del dueño de la cuenta).
-- [ ] Probar a mano todos los flujos en Telegram con la cuenta real.
-- [ ] Chat "Explicame más" con herramientas en vivo de IOL (hoy recibe el contexto de la cuenta ya armado).
-- [ ] Actualizar el guion del pitch en `docs/pitch/`.
+- [ ] Deploy (lo hace un compañero siguiendo `DEPLOY.md`) y pegar la URL en el README.
+- [ ] Probar a mano los flujos en Telegram contra el deploy.
+- [ ] Video de respaldo y ensayo del pitch.
+- [ ] No construido (roadmap): avisos por inactividad y calendario, concentración, dólares por origen, WhatsApp.
 
 **Cómo correr**: ver `README.md`. En local: `PROA_TRADING=simulador uv run uvicorn app.web:app --port 8000 --reload`.

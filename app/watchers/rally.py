@@ -11,14 +11,15 @@ from app.universe import suggest_destinations
 
 
 def _cost_weight(snap: Snapshot, symbol: str) -> float:
-    costs = {p.symbol: snap.to_ars(p.cost, p.currency) for p in snap.positions}
+    costs = {p.symbol: snap.to_ars(p.cost, p.currency) for p in snap.positions if p.asset_type not in CASH_LIKE}
     total = sum(costs.values())
     return costs.get(symbol, 0) / total if total else 0.0
 
 
 def check(snap: Snapshot, profile: Profile, reserved_ars: float = 0.0) -> list[Event]:
     events: list[Event] = []
-    invested = sum(snap.to_ars(p.value, p.currency) for p in snap.positions)
+    # Los pesos se miden sobre los activos con precio de mercado (sin cauciones ni fondos de dinero).
+    invested = sum(snap.to_ars(p.value, p.currency) for p in snap.positions if p.asset_type not in CASH_LIKE)
     for p in snap.positions:
         if p.asset_type in CASH_LIKE or p.is_diversified or p.gain_pct < config.RALLY_MIN_GAIN:
             continue

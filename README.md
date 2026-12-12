@@ -86,8 +86,12 @@ Otros comandos del bot: `/perfil` y `/revisar` (revisa la cuenta en el momento).
 ### Tests
 
 ```bash
-uv run pytest        # 36 tests: watchers, perfil, redactor y flujos completos del bot
+uv run pytest                                                         # 40 tests, sin red: watchers, perfil, redactor y flujos del bot
+PROA_TRADING=simulador uv run python scripts/e2e_live.py --sin-operar  # punta a punta contra IOL, Claude y el MCP reales
+PROA_TRADING=simulador uv run python scripts/e2e_live.py               # ídem, y además ejecuta en el simulador
 ```
+
+La prueba de punta a punta recorre los flujos como un usuario (onboarding, los tres avisos, chat, panel) y verifica contra IOL que cada operación quedó registrada. Captura los mensajes en memoria en vez de usar el bot, así no interfiere con un deploy en marcha.
 
 ## Deploy
 
@@ -125,8 +129,8 @@ app/
   bot.py           flujos de Telegram · channels/telegram.py
   personas.py      personas demo sobre precios reales
   web.py           panel de operador, vista de impacto y arranque
-tests/             36 tests
-scripts/           pruebas de conexión con IOL y preparación de la cuenta
+tests/             40 tests
+scripts/           prueba de punta a punta (e2e_live.py), pruebas de conexión con IOL y preparación de la cuenta
 docs/              investigación, bases del evento y pitch
 AGENTS.md          especificación completa y registro de decisiones
 ```

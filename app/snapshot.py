@@ -79,14 +79,20 @@ class Position(BaseModel):
     sector: str | None = None
     country: str | None = None
     is_diversified: bool = False  # FCI o ETF amplio: no cuenta como concentración
+    lot_size: float = 1.0  # los bonos cotizan cada 100 nominales: valor = cantidad × precio / 100
+
+    @property
+    def units(self) -> float:
+        """Cantidad en unidades de precio (nominales / lote)."""
+        return self.quantity / (self.lot_size or 1.0)
 
     @property
     def value(self) -> float:
-        return self.quantity * self.last_price
+        return self.units * self.last_price
 
     @property
     def cost(self) -> float:
-        return self.quantity * self.avg_price
+        return self.units * self.avg_price
 
     @property
     def gain_pct(self) -> float:
