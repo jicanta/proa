@@ -376,6 +376,8 @@ Concentración en 3 ejes · USD por origen y colchón · motor de baches y calen
 | 14:05 | Personas demo sobre **GOOGL** con precios reales | Sus caídas históricas dan un buen contraste entre holder y nervioso |
 | 14:26 | Foco: reactivar inactivos, mantener activos y aumentar operaciones; el usuario ya no es solo el principiante | Es el problema que planteó el juez; más operaciones es la métrica de negocio de IOL |
 
+| 15:00 | Plata parada compara con los fondos de dinero de Mercado Pago, Ualá, Balanz y Cocos (TNA del último día, datos de CAFCI) | La competencia real del saldo quieto son las cuentas que rinden solas. Se apaga con `PROA_BENCHMARKS=off` |
+
 ## 13. Estado actual (14:50)
 
 **Construido y verificado contra el simulador**

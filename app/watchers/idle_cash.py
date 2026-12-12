@@ -49,7 +49,8 @@ def check(snap: Snapshot, profile: Profile, reserved_ars: float = 0.0) -> list[E
             kind="plata_parada", key="plata_parada:ARS", urgency=Urgency.BAJA, impact_ars=perdida,
             facts={"tipo": "principal", "monto": ars, "moneda": "ARS", "dias_habiles": idle_bd,
                    "inflacion_mensual": config.INFLACION_MENSUAL, "perdida_mensual": round(perdida, 2),
-                   "umbral": umbral, "opciones": _options(snap, profile, ars, Currency.ARS)},
+                   "umbral": umbral, "opciones": _options(snap, profile, ars, Currency.ARS),
+                   "referencias": [{"entidad": r.label, "tna": r.tna} for r in snap.benchmarks]},
             concept="inflacion_y_tasa", actions=actions,
         ))
     elif config.IDLE_SOFT_FLOOR_ARS <= ars < umbral and idle_days >= config.IDLE_SOFT_DAYS:

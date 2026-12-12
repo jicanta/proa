@@ -71,12 +71,23 @@ def _plata_parada(f: dict) -> str:
                 f"Con una inflación de {fmt.pct(f['inflacion_mensual'])} mensual, esa plata pierde unos "
                 f"{perdida} de poder de compra por mes.")
     lines = [head]
+    refs = f.get("referencias", [])
+    if refs:
+        lista = " · ".join(f"{r['entidad']} {fmt.pct(r['tna'])}" for r in refs)
+        lines.append(f"Hoy ese saldo acá rinde 0%. Como referencia, los fondos de dinero de otras cuentas pagan "
+                     f"por año: {lista} (rendimiento del último día, datos de CAFCI).")
     for o in f.get("opciones", [])[:2]:
         gana = o["ganancia_mensual"]
         cubre = gana / f["perdida_mensual"] if f["perdida_mensual"] else 0
         verdict = ("le gana a la inflación" if cubre >= 1
                    else f"no le gana a la inflación, pero recupera el {fmt.pct(cubre, 0)} de lo que hoy perdés")
-        lines.append(f"{o['label']}: hoy paga {fmt.pct(o['tna'])} anual. Serían unos {fmt.money(gana)} "
+        versus = ""
+        if refs:
+            best = max(r["tna"] for r in refs)
+            versus = (" Es más que cualquiera de esas cuentas." if o["tna"] > best + 0.001
+                      else " Es parecido a esas cuentas." if o["tna"] >= best - 0.005
+                      else " Es menos que la mejor de esas cuentas.")
+        lines.append(f"{o['label']} en IOL: hoy paga {fmt.pct(o['tna'])} anual.{versus} Serían unos {fmt.money(gana)} "
                      f"por mes: {verdict}.")
     return "\n\n".join(lines)
 
@@ -202,7 +213,8 @@ Reglas, sin excepción:
 - No prometas rendimientos.
 - Conservá los emojis iniciales, el bloque que empieza con 📘 si existe y la línea final "Info educativa, no es asesoramiento."
 - Si el mensaje trae una línea "Tus opciones:", nombrá esas mismas opciones y ninguna otra: son los botones que va a ver.
-- Máximo 10 líneas. Texto plano, sin markdown.
+- Máximo 11 líneas. Texto plano, sin markdown.
+- Si el mensaje compara con otras cuentas (Mercado Pago, Ualá, Balanz, Cocos), conservá los nombres, las tasas y la aclaración de la fuente.
 
 Adaptá el tono al perfil:
 - Conocimiento bajo: frases simples, sin jerga. Conocimiento alto: más preciso y más corto.

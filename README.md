@@ -10,7 +10,7 @@ Los asistentes de inversión son **reactivos**: esperan a que preguntes. Pero el
 
 | Aviso | Cuándo dispara | Qué te ofrece |
 |---|---|---|
-| 💸 **Plata parada** | Saldo sin invertir mayor a `max(2% de la cuenta, $15.000)` durante 3 días hábiles | Simular una caución con costos reales · colocarla · "Ahora no" con motivo |
+| 💸 **Plata parada** | Saldo sin invertir mayor a `max(2% de la cuenta, $15.000)` durante 3 días hábiles | Compara contra la inflación y contra lo que pagan hoy los fondos de dinero de Mercado Pago, Ualá, Balanz y Cocos · simular una caución con costos reales · colocarla · "Ahora no" con motivo |
 | 📉 **Antipánico** | Una posición cae fuerte en 1 a 5 días. El umbral depende de tu temperamento (−5% si sos nervioso, −15% si aguantás) y de la volatilidad del activo | Mantener · proteger con un stop loss real · comprar más · vender una parte |
 | 🚀 **Anti-euforia** | Una posición gana 15% o más desde tu compra | Asegurar la ganancia · rotar una parte a 2 o 3 destinos elegidos para tu cartera · pasar a efectivo |
 
@@ -43,6 +43,8 @@ Proa entra por las dos puertas de IOL:
 
 - **Servidor MCP** (`mcp.invertironline.com`, OAuth): en el chat, Claude elige y llama las tools de lectura (`get_asset_quote`, `get_caucion_rate`, `get_fci_funds`, `get_yield_curves`, `get_next_corporate_events`, etc.). "Proteger" crea el stop loss con `create_stop_loss_or_take_profit`, que solo existe en el MCP.
 - **API REST** (`api.iolinversiones.com`): el motor que vigila la cuenta, estima costos y ejecuta órdenes y cauciones.
+
+Un único dato viene de afuera de IOL: las **tasas de referencia** de otras cuentas. Se calculan con los dos últimos valores de cuotaparte que cada fondo informa a CAFCI, tomados de la API pública de [ArgentinaDatos](https://argentinadatos.com) (`app/benchmarks.py`). Si esa fuente no responde, el aviso sale sin la comparación.
 
 Endpoints REST:
 
@@ -86,7 +88,7 @@ Otros comandos del bot: `/perfil` y `/revisar` (revisa la cuenta en el momento).
 ### Tests
 
 ```bash
-uv run pytest                                                         # 40 tests, sin red: watchers, perfil, redactor y flujos del bot
+uv run pytest                                                         # 42 tests, sin red: watchers, perfil, redactor y flujos del bot
 PROA_TRADING=simulador uv run python scripts/e2e_live.py --sin-operar  # punta a punta contra IOL, Claude y el MCP reales
 PROA_TRADING=simulador uv run python scripts/e2e_live.py               # ídem, y además ejecuta en el simulador
 ```
@@ -108,6 +110,7 @@ Es un solo proceso (panel web, bot de Telegram y loop proactivo) definido en el 
 | `PANEL_PASSWORD` | Si está, el panel pide usuario `proa` y esta contraseña |
 | `STATE_PATH` | Dónde se guarda el estado (por defecto `state.json`) |
 | `PROA_MODEL` | Modelo de Claude (por defecto `claude-opus-5-5`) |
+| `PROA_BENCHMARKS` | `off` quita la comparación con otras cuentas |
 | `MCP_AUTH_PATH`, `IOL_MCP_AUTH_JSON` | Autorización del MCP de IOL (la genera `scripts/mcp_login.py`) |
 
 ⚠️ Proa opera solo por la API, que durante la hackathon apunta al simulador. **La web de IOL opera con dinero real.**
@@ -123,13 +126,14 @@ app/
   market.py        caídas, recuperaciones y volatilidad sobre el historial
   profile.py       dimensiones, arquetipos y "ya te conozco"
   universe.py      universo curado de activos y destinos de rotación
+  benchmarks.py    tasas de referencia de otras cuentas (CAFCI)
   engine.py        prioridad (urgencia × impacto en $) y presupuesto de avisos
   writer.py        plantillas, Claude y validación
   actions.py       estimar y ejecutar en el simulador
   bot.py           flujos de Telegram · channels/telegram.py
   personas.py      personas demo sobre precios reales
   web.py           panel de operador, vista de impacto y arranque
-tests/             40 tests
+tests/             42 tests
 scripts/           prueba de punta a punta (e2e_live.py), pruebas de conexión con IOL y preparación de la cuenta
 docs/              investigación, bases del evento y pitch
 AGENTS.md          especificación completa y registro de decisiones

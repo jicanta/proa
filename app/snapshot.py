@@ -136,6 +136,7 @@ class Snapshot(BaseModel):
     activities: list[Activity] = Field(default_factory=list)
     price_history: dict[str, list[Bar]] = Field(default_factory=dict)
     rates: list[RateQuote] = Field(default_factory=list)
+    benchmarks: list[RateQuote] = Field(default_factory=list)  # tasas de referencia fuera de IOL
     synthetic: bool = False  # True si los datos no vienen de una cuenta real
 
     # --- helpers de lectura ---------------------------------------------------

@@ -46,3 +46,23 @@ def test_el_texto_nombra_las_mismas_opciones_que_los_botones():
     assert "Tus opciones: mantener y no tocar nada · proteger con un stop loss" in nervioso
     assert "vender una parte" in nervioso and "vender una parte" not in holder
     assert "comprar más" in holder
+
+
+def test_tasas_de_referencia_se_calculan_con_las_dos_ultimas_cuotapartes():
+    from app.benchmarks import compute
+    last = [{"fondo": "Mercado Fondo - Clase A", "fecha": "2026-12-14", "vcp": 100.16},
+            {"fondo": "Cocos Ahorro - Clase A", "fecha": "2026-12-14", "vcp": 50.0},
+            {"fondo": "Otro fondo", "fecha": "2026-12-14", "vcp": 9.0}]
+    prev = [{"fondo": "Mercado Fondo - Clase A", "fecha": "2026-12-11", "vcp": 100.0},
+            {"fondo": "Cocos Ahorro - Clase A", "fecha": "2026-12-14", "vcp": 49.9}]
+    refs = compute(last, prev)
+    assert [(r.label, r.tna) for r in refs] == [("Mercado Pago", 0.1947)]  # 0,16% en 3 días; Cocos se descarta (misma fecha)
+
+
+def test_plata_parada_compara_con_otras_cuentas():
+    from app.snapshot import RateQuote
+    s = snap(ars=250_000, activities=[act(7, K.DEPOSITO, 250_000)])
+    s.benchmarks = [RateQuote(id="ref:Mercado Pago", label="Mercado Pago", tna=0.195), RateQuote(id="ref:Cocos", label="Cocos", tna=0.185)]
+    text = render(idle_cash.check(s, Profile())[0], Profile(), seen=[])
+    assert "Mercado Pago 19,5% · Cocos 18,5%" in text and "rinde 0%" in text
+    assert "Es más que cualquiera de esas cuentas." in text  # la caución de la fixture paga 30%

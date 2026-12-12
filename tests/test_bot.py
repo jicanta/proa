@@ -75,6 +75,7 @@ def bot(tmp_path, monkeypatch):
     monkeypatch.setattr("app.bot.chat", lambda *a, **k: "explicación de prueba")
     monkeypatch.setattr("app.iol_mcp.access_token", lambda: None)
     monkeypatch.setattr("app.iol_mcp.authorized", lambda: False)
+    monkeypatch.setattr("app.benchmarks.fetch", lambda: [])
     b = Bot(FakeTelegram(), FakeIOL())
     b.handle({"message": {"text": "/start", "chat": {"id": 7}}})
     return b

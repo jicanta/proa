@@ -21,7 +21,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
-from app import actions, fmt, iol_mcp, personas
+from app import actions, benchmarks, fmt, iol_mcp, personas
 from app.channels.telegram import Buttons, Telegram, TelegramError
 from app.engine import detect
 from app.events import Action, Event, Urgency
@@ -86,7 +86,9 @@ class Bot:
 
     def real_snapshot(self, fresh: bool = False) -> Snapshot:
         if fresh or self._snap is None or time.time() - self._snap[0] > SNAPSHOT_TTL:
-            self._snap = (time.time(), fetch_snapshot(self.iol, extra_symbols=(personas.SYMBOL,)))
+            snap = fetch_snapshot(self.iol, extra_symbols=(personas.SYMBOL,))
+            snap.benchmarks = benchmarks.fetch()
+            self._snap = (time.time(), snap)
         return self._snap[1]
 
     def view(self, as_of: date | None = None, skip_days: int = 0) -> Snapshot:
@@ -289,6 +291,7 @@ class Bot:
             "posiciones": [{"activo": p.symbol, "cantidad": p.quantity, "precio_compra": p.avg_price,
                             "precio_hoy": p.last_price, "ganancia_pct": round(p.gain_pct, 4)} for p in snap.positions],
             "tasas": [{"opcion": r.label, "tna": r.tna} for r in snap.rates],
+            "tasas_de_referencia_fuera_de_iol": [{"entidad": r.label, "tna": r.tna} for r in snap.benchmarks],
             "inflacion_mensual": 0.022,
         }
         last = event or (list(self.state.events.values())[-1] if self.state.events else None)
